@@ -23,7 +23,7 @@ button{cursor:pointer;font-family:"Jua",sans-serif;color:var(--ink)}
 button:disabled{cursor:default}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
 .tb,.rtabs button,.runs button,.sp button,.primary,.ghost,.give,.bs,.add,nav a{transition:transform .08s,box-shadow .08s}
-.tb:active,.runs button:active,.sp button:active,.primary:active,.ghost:active,.give:active,.bs:active,.add:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
+.tb:active,.runs button:active,.sp button:active,.primary:active,.act:active,.ghost:active,.give:active,.bs:active,.add:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
 button:disabled:active{transform:none}
 
 /* 헤더: 만국기 + 마스코트 + 물결 끝선 */
@@ -43,7 +43,7 @@ nav a[aria-current]{background:var(--sun);box-shadow:var(--sh);transform:rotate(
 .conn{width:calc(100% - 32px);max-width:1080px;margin:16px auto 0;padding:8px 14px;border:2px dashed var(--ink);border-radius:14px;background:#fff1c2;text-align:center;font-size:14px}
 
 /* 공통 */
-.wrap{max-width:720px;margin:auto;padding:18px max(4vw,16px) 130px}
+.wrap{max-width:720px;margin:auto;padding:18px max(4vw,16px) 190px}
 .wide{max-width:1080px}
 .lead{margin:0 0 18px}
 .lbl{margin:0 0 10px;font:400 21px/1.3 "Jua",sans-serif}
@@ -66,7 +66,7 @@ h3{display:table;margin:42px 0 14px;padding:0 6px;font:400 28px/1.2 "Jua",sans-s
 .rtabs button{min-height:66px;padding:8px 10px;border:2px solid var(--ink);border-radius:14px;background:#fff;text-align:left;line-height:1.3;box-shadow:var(--sh2)}
 .rtabs b{display:block;font:700 22px/1 "Fredoka",sans-serif}
 .rtabs span,.rtabs i{display:block;font:400 13px "Gowun Dodum",sans-serif;font-style:normal;color:var(--mute)}
-.rtabs i.ok{color:#0b7a40;font-weight:700}.rtabs i.dirty{color:var(--red);font-weight:700}
+.rtabs i.ok{color:#0b7a40;font-weight:700}.rtabs i.dirty{color:var(--red);font-weight:700}.rtabs i.dft{color:#b45a00;font-weight:700}
 .rtabs button[aria-pressed=true]{background:var(--sun);transform:translateY(-3px);box-shadow:var(--sh)}
 .rtabs button[aria-pressed=true] span{color:var(--ink)}
 .mroom{margin:18px 0 8px;text-align:center;font:400 15px "Jua",sans-serif;color:#dcffe9}
@@ -81,6 +81,9 @@ h3{display:table;margin:42px 0 14px;padding:0 6px;font:400 28px/1.2 "Jua",sans-s
 .pc{margin-bottom:16px;padding:12px;border:var(--bd);border-radius:22px;background:#fff;box-shadow:var(--sh)}
 .pc:nth-child(even){transform:rotate(.4deg)}.pc:nth-child(odd){transform:rotate(-.4deg)}
 .pc.bad{background:#fff0ee;border-color:var(--red);box-shadow:4px 4px 0 var(--red)}
+.pc.drag{position:relative;z-index:6;transform:translateY(var(--dy,0px)) rotate(-2deg) scale(1.02);box-shadow:8px 10px 0 var(--ink);transition:none}
+.grip{flex:none;display:grid;place-items:center;width:34px;height:48px;margin-left:-4px;border:0;border-radius:12px;background:none;color:var(--mute);cursor:grab;touch-action:none}
+.grip:hover{background:#f1effa}.pc.drag .grip{cursor:grabbing}
 .ph{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .ph input{flex:1;height:50px;padding:0 14px;border:2px solid var(--ink);border-radius:14px;background:#f6f4ff;color:var(--ink);font:400 19px "Jua",sans-serif}
 .ph input::placeholder{color:#9b98b6}
@@ -88,7 +91,7 @@ h3{display:table;margin:42px 0 14px;padding:0 6px;font:400 28px/1.2 "Jua",sans-s
 .avg{padding:6px 10px;border:2px solid var(--ink);border-radius:14px;background:var(--sun);text-align:center;white-space:nowrap;font:700 22px/1 "Fredoka",sans-serif;box-shadow:var(--sh2)}
 .avg small{display:block;margin-top:3px;font:400 13px "Gowun Dodum",sans-serif}
 .x{flex:none;width:44px;height:44px;border:0;border-radius:12px;background:none;color:var(--mute);font-size:26px}
-.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.st{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .sp{padding:6px;border:2px solid var(--ink);border-radius:16px;background:var(--st,#f6f4ff);text-align:center}
 .k-ab{--st:#dcf3ff}.k-h{--st:#fff1bf}.k-hr{--st:#ffe0dc}.k-so{--st:#ece6ff;border-style:dashed}
 .sp>span{font:400 16px "Jua",sans-serif}
@@ -99,10 +102,14 @@ h3{display:table;margin:42px 0 14px;padding:0 6px;font:400 28px/1.2 "Jua",sans-s
 .err{margin:8px 0 0;color:var(--red);font-size:14px;font-weight:700}
 .add{width:100%;height:54px;border:2.5px dashed var(--ink);border-radius:18px;background:#ffffffb0;font-size:19px}
 .savebar{position:fixed;inset:auto 0 0;z-index:5;padding:10px max(4vw,16px) calc(10px + env(safe-area-inset-bottom));border-top:var(--bd);background:#fff}
-.savebar .in{display:flex;align-items:center;gap:12px;max-width:720px;margin:auto}
-#saveMsg{flex:1;color:var(--mute);font-size:14px}#saveMsg.bad{color:var(--red);font-weight:700}
+.savebar .in{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;max-width:720px;margin:auto}
+#saveMsg{flex:1 1 220px;color:var(--mute);font-size:14px}#saveMsg.bad{color:var(--red);font-weight:700}
 .primary{height:56px;padding:0 24px;border:var(--bd);border-radius:18px;background:var(--coral);color:#fff;font-size:20px;white-space:nowrap;text-shadow:1.5px 1.5px 0 var(--ink);box-shadow:var(--sh)}
 .primary:disabled{background:#f4b6b0;box-shadow:none;opacity:.75}
+.acts{flex:1 1 320px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.acts.solo{grid-template-columns:minmax(0,1fr)}
+.act{height:52px;padding:0 8px;border:var(--bd);border-radius:16px;font-size:19px;white-space:nowrap;box-shadow:var(--sh2)}
+.act.edit{background:#fff}.act.keep{background:var(--sun)}
+.act:disabled{opacity:.4;box-shadow:none}.primary.act:disabled{opacity:.75}
 
 /* 잠금 화면 */
 .lock{max-width:440px;text-align:center;padding-top:36px}
@@ -127,8 +134,19 @@ h3{display:table;margin:42px 0 14px;padding:0 6px;font:400 28px/1.2 "Jua",sans-s
 .gs{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto minmax(0,1fr);align-items:center;gap:6px;margin:6px 0}
 .gs .t.r{text-align:right}.gs .tm{padding:0 9px;font-size:15px}
 .gs .n{font:700 36px/1 "Fredoka",sans-serif;color:var(--gold);text-shadow:2px 2px 0 var(--ink)}.gs .n.lo{color:#fff;opacity:.55;text-shadow:none}
-.gs .c{font-weight:700;opacity:.7}
-.meta{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#dcffe9}.meta .no{color:#ffd8d3;font-weight:700}
+.gs .c{font-weight:700;opacity:.7}.gs .n.df{opacity:.45}
+.meta{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#dcffe9}.meta .no{color:#ffd8d3;font-weight:700}.meta .dft{color:var(--gold);font-weight:700}
+.rost{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:18px}
+.rc{padding:14px 16px;border:var(--bd);border-radius:22px;background:#fff;box-shadow:var(--sh)}
+.rc:nth-child(odd){transform:rotate(-.6deg)}.rc:nth-child(even){transform:rotate(.6deg)}
+.rc .tm{font-size:20px;padding:2px 14px;box-shadow:var(--sh2)}
+.cap{display:flex;align-items:center;gap:6px;margin:12px 0 8px;font:400 22px/1.2 "Jua",sans-serif}
+.cap b{font-weight:400;white-space:nowrap}
+.cap svg{flex:none;width:26px;height:20px}.cap small{white-space:nowrap;padding:1px 8px;border:1.5px solid var(--ink);border-radius:99px;background:var(--sun);font:400 13px "Jua",sans-serif}
+.mem{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.mem li{padding:3px 12px;border:2px solid var(--ink);border-radius:99px;background:color-mix(in srgb,var(--tc) 28%,#fff);font:400 17px "Jua",sans-serif}
+.notice{margin-top:20px;font-size:16px;text-align:center}
+#tSched td{font:400 16px "Jua",sans-serif}#tSched td .tm{font-size:15px}#tSched .vs2{margin:0 6px;color:var(--mute);font:600 14px "Fredoka",sans-serif}
 .aw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
 #awards{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
 .ac{position:relative;padding:16px;border:var(--bd);border-radius:22px;background:#fff;box-shadow:var(--sh)}
@@ -184,7 +202,26 @@ td .tm{padding:0 9px;font-size:14px}
 .confetti i{position:absolute;width:10px;height:15px;border:1.5px solid var(--ink);border-radius:3px;animation:boom 1.25s cubic-bezier(.15,.65,.35,1) forwards}
 @keyframes boom{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
 
+@media(max-width:720px){.rost{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
 @media(max-width:640px){.gr{grid-template-columns:minmax(0,1fr)}.gr>b{margin-top:6px}}
+/* 휴대폰: 기록 칸 2×2, 헤더·득점판을 줄여 입력 공간 확보 */
+@media(max-width:560px){
+  .st{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .top{padding-bottom:24px}.bunt{height:26px}.bunt i{height:19px}
+  .top h1{font-size:31px}.top h1 small{margin-top:8px}.mascot{width:64px}
+  nav{margin-top:12px;gap:6px}nav a{padding:0 13px;font-size:16px}
+  .wrap{padding-top:14px}.lead{font-size:15px}
+  .board{margin:16px 0 22px;padding:10px;border-radius:22px}
+  .rtabs{gap:6px}.rtabs button{min-height:60px;padding:6px 8px}.rtabs b{font-size:20px}
+  .tm.big{font-size:24px}.runs output{font-size:64px}.runs button{width:54px;height:54px;font-size:30px}
+  .pc{padding:10px;border-radius:20px}.ph input{height:46px;font-size:18px}
+  .avg{padding:5px 8px;font-size:20px}.avg small{display:none}
+  .sp output{font-size:28px}
+  .rc{padding:12px}.cap{font-size:19px}.mem li{font-size:15px;padding:2px 10px}.rc .tm{font-size:17px}
+  .act{font-size:18px}
+  #tSched th,#tSched td{padding:8px 6px;text-align:center;white-space:normal}#tSched .vs2{display:block;margin:2px 0}
+}
+@media(max-width:440px){.rost{grid-template-columns:minmax(0,1fr)}.rc:nth-child(n){transform:none}}
 @media(max-width:440px){.teams{grid-template-columns:repeat(3,minmax(0,1fr))}.tm.big{font-size:25px}.top h1 small{font-size:14px}nav a{padding:0 14px;font-size:17px}table{font-size:14px}th,td{padding:9px 8px}}
 @media(prefers-reduced-motion:no-preference){
   .mascot{animation:bob 1.8s ease-in-out infinite}
@@ -217,7 +254,7 @@ td .tm{padding:0 9px;font-size:14px}
 <header class="top">
   <div class="bunt" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="row"><h1>송년회 스크린야구<small>3이닝씩 방 바꿔 3경기 · 기록지</small></h1><svg class="mascot" viewBox="0 0 120 140" aria-hidden="true"><use href="#ball"/></svg></div>
-  <nav><a href="#input">기록 입력</a><a href="#record">기록</a><a href="#admin">관리자</a></nav>
+  <nav><a href="#input">기록 입력</a><a href="#roster">명단</a><a href="#record">기록</a><a href="#admin">관리자</a></nav>
 </header>
 <p id="conn" class="conn" hidden></p>
 <main>
@@ -249,7 +286,7 @@ td .tm{padding:0 9px;font-size:14px}
     <div class="set" id="setBox">
       <div class="sp"><span>행운 추첨 인원</span><button type="button" data-dr="-1" aria-label="추첨 인원 줄이기">−</button><output id="draws">1</output><button type="button" data-dr="1" aria-label="추첨 인원 늘리기">+</button></div>
       <label><input type="checkbox" id="spread">이벤트상은 아직 상이 없는 사람에게</label>
-      <label><input type="checkbox" id="lockC">팀장은 저장한 라운드를 고칠 수 없게</label>
+      <label><input type="checkbox" id="lockC">제출 마감 (팀장이 제출한 라운드를 더 못 고치게)</label>
     </div>
     <p class="note">팀 순위는 득점 합계 순이고, 득점이 같으면 승수 → 실점 적은 순입니다. 최다안타는 안타가 같으면 타율 높은 순입니다. 1~3등 팀원 전원, 최다안타, 홈런 기념구, 삼진왕, 행운 추첨 당첨자를 "상 받은 사람"으로 셉니다.</p>
     <h3>전체 초기화</h3>
@@ -257,6 +294,14 @@ td .tm{padding:0 9px;font-size:14px}
     <div class="reset"><input id="rsIn" autocomplete="off" placeholder="초기화 라고 입력" aria-label="확인 문구"><button type="button" class="ghost danger" id="rsBtn" disabled>전체 초기화</button></div>
     <p class="note" id="rsMsg" aria-live="polite"></p>
   </div>
+</section>
+<section id="vTeam" class="wrap wide" hidden>
+  <div class="ahead"><h2 class="big">스크린야구 조 편성</h2><span class="chip">AI가 랜덤으로 편성한 조</span></div>
+  <div class="rost" id="rost"></div>
+  <p class="warn notice">박창모 · 노영선 프로는 교육으로 <b>1부 미참석</b>, <b>2부부터 참석</b>합니다.</p>
+  <h3>경기 순서</h3>
+  <div class="scroll"><table id="tSched"></table></div>
+  <p class="note">한 경기는 3이닝이고, 라운드가 끝날 때마다 방을 바꿉니다.</p>
 </section>
 <section id="vLock" class="wrap lock" hidden>
   <svg class="mascot" viewBox="0 0 120 140" aria-hidden="true"><use href="#ball"/></svg>
@@ -283,7 +328,7 @@ td .tm{padding:0 9px;font-size:14px}
     <p class="note">기록을 고치거나 추첨 인원을 바꾸려면 관리자 탭을 쓰세요.</p>
 </section>
 </main>
-<div class="savebar" id="bar"><div class="in"><span id="saveMsg" aria-live="polite"></span><button type="button" class="primary" id="saveBtn" disabled>저장</button></div></div>
+<div class="savebar" id="bar"><div class="in"><span id="saveMsg" aria-live="polite"></span><div class="acts" id="acts"><button type="button" class="act edit" id="editBtn" disabled>수정</button><button type="button" class="act keep" id="keepBtn" disabled>저장</button><button type="button" class="primary act" id="saveBtn" disabled>제출</button></div></div></div>
 <script>
 /* ===== 설정 =====
    DB_URL : Firebase Realtime Database 주소 (README.md 참고).
@@ -342,16 +387,20 @@ const api={
   }
 };
 
-const D={teams:{},rec:{},given:{},draw:{},cfg:{draws:1,spread:true,lock:true}};
-const S={team:0,round:1,auto:true,members:[],rDirty:false,drafts:{}};
-let netErr='',loaded=false,wseq=0,timer=0,lastLoad=0,busy=false,pend=0,view='in',rolling=false,armed=0,armDel=false,pool=[];
+/* 조 편성 (맨 앞이 팀장). 기록 입력에서 팀을 고르면 이 이름이 미리 채워집니다. */
+const ROSTER={1:['최재원','김봉균','김충일','박지현'],2:['표세진','도재호','김지혜','최진우'],3:['김용범','황진경','이병호','백경대'],4:['윤종민','김동민','이건호','강상묵'],5:['김정민','김정윤','유경환','이해중'],6:['김종민','김용찬','안효광']};
+const D={teams:{},rec:{},given:{},draw:{},cfg:{draws:1,spread:true,lock:false}};
+const S={team:0,round:1,auto:true,members:[],rDirty:false,drafts:{},edit:{}};
+let netErr='',loaded=false,wseq=0,timer=0,lastLoad=0,busy=false,pend=0,view='in',rolling=false,armed=0,armDel=false,pool=[],drag=null;
 let okMg=ss.get('mg')==='1',okRec=okMg||ss.get('rec')==='1';
-/* 팀장 화면에서 이미 저장한 라운드는 잠급니다(관리자 탭 설정으로 끌 수 있음). */
-const ro=()=>view==='in'&&D.cfg.lock&&!!S.team&&!!D.rec[key(S.team,S.round)];
+/* 라운드 상태: 없음 → 임시 저장(draft) → 제출(sub). 제출한 라운드는 '수정'을 눌러야 다시 열리고, 제출 마감이면 열 수 없습니다. */
+const stOf=r=>!r?'none':r.st==='draft'?'draft':'sub';
+const ro=()=>view==='in'&&!!S.team&&stOf(D.rec[key(S.team,S.round)])==='sub'&&(D.cfg.lock||!S.edit[S.round]);
+const nextRound=n=>[1,2,3].find(r=>stOf(D.rec[key(n,r)])!=='sub')||1;
 
 function say(t,bad){const m=$('saveMsg');m.textContent=t;m.classList.toggle('bad',!!bad)}
 function conn(){$('conn').textContent=netErr;$('conn').hidden=!netErr}
-const defMembers=()=>[1,2,3,4].map(i=>({id:'m'+i,name:''}));
+const defMembers=n=>(ROSTER[n]||['','','','']).map((nm,i)=>({id:'m'+(i+1),name:nm}));
 const fromRec=r=>({runs:num(r?.runs),stats:JSON.parse(JSON.stringify(r?.stats||{})),dirty:false});
 const anyDirty=()=>S.rDirty||[1,2,3].some(r=>S.drafts[r]?.dirty);
 const used=id=>[1,2,3].some(r=>any(S.drafts[r]?.stats[id]));
@@ -363,10 +412,10 @@ const hasMem=t=>arr(t?.members).length>0;
 function pickTeam(n){
   S.team=n;if(view==='in')ls.set('team',n);
   const t=D.teams['t'+n];
-  S.members=hasMem(t)?memFromDoc(t):defMembers();
-  S.rDirty=false;S.drafts={};
+  S.members=hasMem(t)?memFromDoc(t):defMembers(n);
+  S.rDirty=false;S.drafts={};S.edit={};
   for(let r=1;r<=3;r++)S.drafts[r]=fromRec(D.rec[key(n,r)]);
-  S.round=[1,2,3].find(r=>!D.rec[key(n,r)])||1;S.auto=true;
+  S.round=nextRound(n);S.auto=true;
   renderIn();
 }
 function renderTop(){
@@ -374,7 +423,7 @@ function renderTop(){
   $('inBody').hidden=!S.team;$('pick').hidden=!!S.team;
   if(!S.team)return;
   $('rtabs').innerHTML=[1,2,3].map(r=>{const o=opp(S.team,r),rec=D.rec[key(S.team,r)],d=S.drafts[r];
-    const st=d.dirty?'<i class="dirty">저장 안 함</i>':rec?`<i class="ok">${rec.ed?'✎ 수정 '+hm(rec.ed):'✓ 저장 '+hm(rec.at)}</i>`:'<i>미입력</i>';
+    const st=d.dirty?'<i class="dirty">저장 안 함</i>':!rec?'<i>미입력</i>':stOf(rec)==='draft'?`<i class="dft">임시 저장 ${hm(rec.at)}</i>`:rec.ed?`<i class="ok">✎ 수정 ${hm(rec.ed)}</i>`:`<i class="ok">✓ 제출 ${hm(rec.sub||rec.at)}</i>`;
     return `<button type="button" data-r="${r}" aria-pressed="${S.round===r}"><b>${r}R</b><span>${o.room} · vs ${o.o}팀</span>${st}</button>`}).join('');
   const o=opp(S.team,S.round),R=ro();
   $('mRoom').textContent=`${S.round}라운드 · ${o.room} 룸`;
@@ -382,29 +431,32 @@ function renderTop(){
   $('mUs').className='tm big t'+S.team;$('mThem').className='tm big t'+o.o;
   $('runs').textContent=S.drafts[S.round].runs;
   $('runsBox').querySelectorAll('button').forEach(b=>b.disabled=R);
-  $('saveNote').textContent=view==='mg'?'저장하면 팀장이 입력한 기록을 덮어쓰고, 진행판에 수정 시각이 표시됩니다.':D.cfg.lock?'저장하고 나면 그 라운드는 잠깁니다. 고칠 게 생기면 운영진에게 말해 주세요.':'저장한 뒤에도 다시 고칠 수 있어요.';
+  $('saveNote').textContent=view==='mg'?'저장하면 팀장 기록을 덮어쓰고 제출 상태가 됩니다. 진행판에 수정 시각이 표시됩니다.':'저장은 임시 저장이라 집계에 들어가지 않아요. 다 적으면 제출해 주세요. 선수 순서는 왼쪽 손잡이를 끌어 바꿀 수 있어요.'+(D.cfg.lock?' 지금은 제출이 마감돼서 제출한 라운드는 고칠 수 없어요.':' 제출한 뒤에도 수정을 눌러 고칠 수 있어요.');
 }
 function renderPl(){
   if(!S.team)return;
   const d=S.drafts[S.round],R=ro(),dis=R?' disabled':'';
   $('players').innerHTML=S.members.map((m,i)=>{const s={...blank(),...d.stats[m.id]},bad=R?'':probs(m,s);
-    return `<div class="pc${bad?' bad':''}" data-m="${esc(m.id)}"><div class="ph"><input class="pn" data-i="${i}" value="${esc(m.name)}" placeholder="선수 ${i+1} 이름" maxlength="12" autocomplete="off" aria-label="선수 ${i+1} 이름"${dis}><div class="avg">${avgS(s.h,s.ab)}<small>이번 경기 타율</small></div>${!R&&S.members.length>1&&!used(m.id)?`<button type="button" class="x" data-del="${i}" aria-label="선수 ${i+1} 삭제">×</button>`:''}</div>
+    return `<div class="pc${bad?' bad':''}" data-m="${esc(m.id)}"><div class="ph">${!R&&S.members.length>1?`<button type="button" class="grip" aria-label="선수 ${i+1} 순서 옮기기 (끌거나 위아래 화살표)"><svg width="14" height="22" viewBox="0 0 14 22" aria-hidden="true"><g fill="currentColor"><circle cx="4" cy="4" r="2.2"/><circle cx="10" cy="4" r="2.2"/><circle cx="4" cy="11" r="2.2"/><circle cx="10" cy="11" r="2.2"/><circle cx="4" cy="18" r="2.2"/><circle cx="10" cy="18" r="2.2"/></g></svg></button>`:''}<input class="pn" data-i="${i}" value="${esc(m.name)}" placeholder="선수 ${i+1} 이름" maxlength="12" autocomplete="off" aria-label="선수 ${i+1} 이름"${dis}><div class="avg">${avgS(s.h,s.ab)}<small>이번 경기 타율</small></div>${!R&&S.members.length>1&&!used(m.id)?`<button type="button" class="x" data-del="${i}" aria-label="선수 ${i+1} 삭제">×</button>`:''}</div>
     <div class="st">${STATS.map(([k,l])=>`<div class="sp k-${k}"><span>${l}</span><div><button type="button" data-k="${k}" data-d="-1" aria-label="${l} 빼기"${dis}>−</button><output>${num(s[k])}</output><button type="button" data-k="${k}" data-d="1" aria-label="${l} 더하기"${dis}>+</button></div></div>`).join('')}</div>${bad?`<p class="err">${bad}</p>`:''}</div>`}).join('');
   $('addP').hidden=R||S.members.length>=8;
 }
 function updBar(){
-  const b=$('saveBtn');
-  if(!S.team){b.disabled=true;b.textContent='저장';say('팀을 고르면 입력할 수 있어요.');return}
-  const mg=view==='mg',R=ro();
-  b.textContent=mg?`${S.team}팀 ${S.round}R 수정 저장`:S.round+'라운드 저장';
-  b.disabled=busy||!loaded||R;
+  const sb=$('saveBtn'),kb=$('keepBtn'),eb=$('editBtn'),mg=view==='mg';
+  kb.hidden=eb.hidden=mg;$('acts').classList.toggle('solo',mg);
+  if(!S.team){sb.disabled=kb.disabled=eb.disabled=true;sb.textContent=mg?'수정 저장':'제출';say('팀을 고르면 입력할 수 있어요.');return}
+  const rec=D.rec[key(S.team,S.round)],st=stOf(rec),R=ro(),d=S.drafts[S.round],dirty=d.dirty||S.rDirty;
+  sb.textContent=mg?`${S.team}팀 ${S.round}R 수정 저장`:'제출';
+  sb.disabled=kb.disabled=busy||!loaded||R;
+  eb.disabled=busy||!loaded||!R||D.cfg.lock;
   if(busy)return;
-  const d=S.drafts[S.round],rec=D.rec[key(S.team,S.round)];
   if(!loaded)say(netErr||'기록을 불러오는 중…',!!netErr);
-  else if(R)say('저장된 기록이에요. 고칠 게 있으면 운영진에게 말해 주세요.');
-  else if(d.dirty||S.rDirty)say('저장하지 않은 변경이 있어요.');
-  else if(rec)say(`${S.round}라운드 저장됨 · ${hm(rec.at)}${rec.ed?' · 수정 '+hm(rec.ed):''}`);
-  else say(`${S.round}라운드는 아직 입력 전이에요.`);
+  else if(mg)say(dirty?'저장하지 않은 변경이 있어요.':rec?`${S.round}라운드 ${st==='sub'?'제출됨':'작성 중'} · ${hm(rec.at)}${rec.ed?' · 수정 '+hm(rec.ed):''}`:`${S.round}라운드는 아직 입력 전이에요.`);
+  else if(R)say(D.cfg.lock?'제출이 마감됐어요. 고칠 게 있으면 운영진에게 말해 주세요.':`${S.round}라운드 제출 완료 · ${hm(rec.sub||rec.at)}. 고치려면 수정을 누르세요.`);
+  else if(dirty)say('저장하지 않은 변경이 있어요. 저장하거나 제출해 주세요.');
+  else if(st==='sub')say('수정 중이에요. 고친 뒤 다시 제출해 주세요.');
+  else if(st==='draft')say(`${S.round}라운드 임시 저장됨 · ${hm(rec.at)}. 다 적었으면 제출해 주세요.`);
+  else say(`${S.round}라운드는 아직 입력 전이에요. 다 적으면 제출해 주세요.`);
 }
 function renderSet(){$('draws').textContent=D.cfg.draws;$('spread').checked=!!D.cfg.spread;$('lockC').checked=!!D.cfg.lock}
 function renderMg(){
@@ -416,25 +468,30 @@ function renderMg(){
 }
 function renderIn(){renderTop();renderPl();updBar();renderMg()}
 
-async function save(){
+/* kind: 'draft'(저장 = 임시 저장) 또는 'sub'(제출 = 집계 반영). 관리자 저장은 항상 제출 상태로 남깁니다. */
+async function save(kind){
   if(!loaded||busy||!S.team||ro())return;
-  const d=S.drafts[S.round],mg=view==='mg';
+  const d=S.drafts[S.round],mg=view==='mg',sub=mg||kind==='sub',word=sub?'제출':'저장';
   const p=S.members.map(m=>probs(m,{...blank(),...d.stats[m.id]})).find(Boolean);
-  if(p){renderPl();say('저장 전에 확인해 주세요: '+p,true);return}
+  if(p){renderPl();say(word+' 전에 확인해 주세요: '+p,true);return}
+  if(sub&&!mg&&!S.members.some(m=>num(d.stats[m.id]?.ab)>0)){say('제출 전에 선수 기록(타수)을 적어 주세요.',true);return}
   const t=S.team,r=S.round,now=Date.now(),stats={};
   for(const m of S.members){const s=d.stats[m.id];if(any(s))stats[m.id]={ab:num(s.ab),h:num(s.h),hr:num(s.hr),so:num(s.so)}}
-  busy=true;updBar();say('저장하는 중…');wseq++;
+  busy=true;updBar();say(word+'하는 중…');wseq++;
   try{
     if(S.rDirty||!D.teams['t'+t]){
       const doc={team:t,members:S.members.map(m=>({id:m.id,name:m.name.trim()})),at:now};
       await api.put('teams/t'+t,doc);D.teams['t'+t]=doc;S.rDirty=false;
     }
-    const prev=D.rec[key(t,r)],rec={team:t,round:r,runs:d.runs,stats,at:mg&&prev?prev.at:now};
+    const prev=D.rec[key(t,r)],rec={team:t,round:r,runs:d.runs,stats,st:sub?'sub':'draft',at:mg&&prev?prev.at:now};
+    if(sub)rec.sub=mg&&prev?.sub?prev.sub:now;
     if(mg&&prev)rec.ed=now;
     await api.put('rec/'+key(t,r),rec);D.rec[key(t,r)]=rec;d.dirty=false;wseq++;
-    busy=false;renderIn();say(mg?`${t}팀 ${r}라운드 수정 완료 · ${hm(now)}`:`${r}라운드 저장 완료 · ${hm(now)}`);
-    party($('saveBtn').getBoundingClientRect());
-  }catch(e){busy=false;updBar();say('저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.',true)}
+    if(sub)S.edit[r]=false;
+    busy=false;renderIn();
+    say(mg?`${t}팀 ${r}라운드 수정 완료 · ${hm(now)}`:sub?`${r}라운드 제출 완료! · ${hm(now)}`:`${r}라운드 임시 저장 · ${hm(now)}. 다 적으면 제출해 주세요.`);
+    if(sub)party($('saveBtn').getBoundingClientRect());
+  }catch(e){busy=false;updBar();say(word+'하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.',true)}
 }
 
 $('teams').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const n=+b.dataset.t;if(n===S.team)return;
@@ -456,7 +513,47 @@ $('players').onclick=e=>{
 $('players').oninput=e=>{const i=e.target.dataset.i;if(i==null||ro())return;S.members[+i].name=e.target.value;S.rDirty=true;updBar()};
 $('players').addEventListener('change',e=>{if(e.target.classList.contains('pn')){renderTop();renderPl();updBar()}});
 $('addP').onclick=()=>{if(ro())return;S.members.push({id:'m'+Date.now().toString(36),name:''});S.rDirty=true;renderIn();$('players').querySelector('.pc:last-child .pn')?.focus()};
-$('saveBtn').onclick=save;
+$('saveBtn').onclick=()=>save('sub');
+$('keepBtn').onclick=()=>save('draft');
+$('editBtn').onclick=()=>{if(view!=='in'||!S.team||D.cfg.lock||busy||stOf(D.rec[key(S.team,S.round)])!=='sub')return;S.edit[S.round]=true;renderIn()};
+
+/* 선수 순서 바꾸기: 손잡이를 끌어 위아래로(마우스·터치). 화면 위아래 끝에 닿으면 자동 스크롤, 키보드는 ↑↓ */
+const cardOf=id=>[...$('players').querySelectorAll('.pc')].find(c=>c.dataset.m===id);
+function follow(){
+  const c=drag.card,gap=16;let dy=drag.cy+scrollY-drag.y0,n;
+  while((n=c.nextElementSibling)&&dy>(n.offsetHeight+gap)/2){c.parentNode.insertBefore(n,c);drag.y0+=n.offsetHeight+gap;dy-=n.offsetHeight+gap}
+  while((n=c.previousElementSibling)&&-dy>(n.offsetHeight+gap)/2){c.parentNode.insertBefore(c,n);drag.y0-=n.offsetHeight+gap;dy+=n.offsetHeight+gap}
+  c.style.setProperty('--dy',dy+'px');
+}
+$('players').addEventListener('pointerdown',e=>{
+  const g=e.target.closest('.grip');if(!g||ro()||busy||drag)return;
+  e.preventDefault();
+  const card=g.closest('.pc');
+  drag={card,id:e.pointerId,y0:e.clientY+scrollY,cy:e.clientY,raf:0};
+  try{g.setPointerCapture(e.pointerId)}catch(_){}
+  card.classList.add('drag');
+  const tick=()=>{if(!drag)return;const low=innerHeight-$('bar').offsetHeight-70;let v=0;
+    if(drag.cy<70)v=-Math.ceil((70-drag.cy)/5);else if(drag.cy>low)v=Math.ceil((drag.cy-low)/5);
+    if(v){scrollBy(0,v);follow()}drag.raf=requestAnimationFrame(tick)};
+  drag.raf=requestAnimationFrame(tick);
+});
+$('players').addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id){drag.cy=e.clientY;follow()}});
+const endDrag=e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  cancelAnimationFrame(drag.raf);
+  const order=[...$('players').querySelectorAll('.pc')].map(c=>c.dataset.m),before=S.members.map(m=>m.id).join(),id=drag.card.dataset.m;
+  S.members.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
+  if(S.members.map(m=>m.id).join()!==before)S.rDirty=true;
+  drag=null;renderIn();cardOf(id)?.querySelector('.grip')?.focus({preventScroll:true});
+};
+$('players').addEventListener('pointerup',endDrag);$('players').addEventListener('pointercancel',endDrag);
+$('players').addEventListener('keydown',e=>{
+  const g=e.target.closest('.grip');if(!g||ro()||(e.key!=='ArrowUp'&&e.key!=='ArrowDown'))return;
+  e.preventDefault();
+  const id=g.closest('.pc').dataset.m,i=S.members.findIndex(m=>m.id===id),j=i+(e.key==='ArrowUp'?-1:1);
+  if(j<0||j>=S.members.length)return;
+  S.members.splice(j,0,S.members.splice(i,1)[0]);S.rDirty=true;renderIn();cardOf(id)?.querySelector('.grip')?.focus();
+});
 $('delRec').onclick=async()=>{
   const r=S.round,k=key(S.team,r);if(view!=='mg'||!S.team||!D.rec[k]||busy)return;
   if(!armDel){armDel=true;renderMg();setTimeout(()=>{if(armDel){armDel=false;renderMg()}},4000);return}
@@ -485,20 +582,22 @@ $('rsBtn').onclick=async()=>{
 /* ---------- 기록(집계·시상) ---------- */
 function compute(){
   const T={};for(let n=1;n<=6;n++)T[n]={n,rs:[null,null,null],tot:0,ra:0,w:0,d:0,l:0,has:false};
-  const G=SCHED.map((row,i)=>row.map(([room,a,b])=>{const r=i+1,A=D.rec[key(a,r)],B=D.rec[key(b,r)];
+  /* 집계에는 제출한 기록만 씁니다. 진행판에는 임시 저장(작성 중)도 흐리게 보여 줍니다. */
+  const sub=(t,r)=>{const x=D.rec[key(t,r)];return stOf(x)==='sub'?x:null};
+  const G=SCHED.map((row,i)=>row.map(([room,a,b])=>{const r=i+1,A=sub(a,r),B=sub(b,r);
     for(const [t,R] of [[a,A],[b,B]])if(R){T[t].rs[i]=num(R.runs);T[t].tot+=num(R.runs);T[t].has=true}
     if(A&&B){const x=num(A.runs),y=num(B.runs);T[a].ra+=y;T[b].ra+=x;if(x>y){T[a].w++;T[b].l++}else if(x<y){T[b].w++;T[a].l++}else{T[a].d++;T[b].d++}}
-    return{r,room,a,b,A,B}}));
+    return{r,room,a,b,A,B,rA:D.rec[key(a,r)],rB:D.rec[key(b,r)]}}));
   const All=[];
   for(let n=1;n<=6;n++){
-    const mem=arr(D.teams['t'+n]?.members),ids=new Set(mem.map(m=>String(m.id)));
-    for(let r=1;r<=3;r++)Object.keys(D.rec[key(n,r)]?.stats||{}).forEach(id=>ids.add(id));
+    const saved=arr(D.teams['t'+n]?.members),mem=saved.length?saved:defMembers(n),ids=new Set(mem.map(m=>String(m.id)));
+    for(let r=1;r<=3;r++)Object.keys(sub(n,r)?.stats||{}).forEach(id=>ids.add(id));
     for(const id of ids){const m=mem.find(x=>String(x.id)===id),nm=String(m?.name||'').trim(),p={t:n,id,name:nm||'이름 없음',ab:0,h:0,hr:0,so:0};
-      for(let r=1;r<=3;r++){const s=D.rec[key(n,r)]?.stats?.[id];if(s)for(const k of KEYS)p[k]+=num(s[k])}
+      for(let r=1;r<=3;r++){const s=sub(n,r)?.stats?.[id];if(s)for(const k of KEYS)p[k]+=num(s[k])}
       if(any(p)||nm)All.push(p)}
   }
-  const done=G.flat().reduce((c,g)=>c+!!g.A+!!g.B,0);
-  return{T:Object.values(T),G,All,P:All.filter(any),done};
+  const flat=G.flat(),done=flat.reduce((c,g)=>c+!!g.A+!!g.B,0),drafts=flat.reduce((c,g)=>c+(stOf(g.rA)==='draft')+(stOf(g.rB)==='draft'),0);
+  return{T:Object.values(T),G,All,P:All.filter(any),done,drafts};
 }
 const pick=(list,n,eq)=>({win:list.slice(0,n),tail:list.length>n?list.slice(n).filter(p=>eq(p,list[n-1])):[]});
 const who=p=>`${esc(p.name)}(${p.t}팀)`;
@@ -507,16 +606,17 @@ const giveBtn=gk=>{const g=!!D.given[gk];return `<button type="button" class="gi
 const row=(gk,name,sub,val)=>`<li><span class="nm">${esc(name)}<small>${esc(sub)}</small></span><span class="v">${esc(val)}</span>${giveBtn(gk)}</li>`;
 const card=(title,prize,rows,warn,foot,cls)=>`<article class="ac ${cls||''}"><header><h4>${title}</h4><span>${prize}</span></header>${rows.length?`<ul class="wl">${rows.join('')}</ul>`:'<p class="empty">아직 해당자가 없어요.</p>'}${warn?`<p class="warn">${warn}</p>`:''}${foot?`<p class="nx">${foot}</p>`:''}</article>`;
 function gcell(g){
-  const x=g.A?num(g.A.runs):null,y=g.B?num(g.B.runs):null,both=x!=null&&y!=null;
-  const st=R=>R?`<span>${R.ed?'✎ 수정 '+hm(R.ed):'✓ '+hm(R.at)}</span>`:'<span class="no">미입력</span>';
-  return `<div class="gc"><small>${g.room}</small><div class="gs"><span class="t"><b class="tm t${g.a}">${g.a}팀</b></span><span class="n${both&&x<y?' lo':''}">${x??'·'}</span><span class="c">:</span><span class="n${both&&y<x?' lo':''}">${y??'·'}</span><span class="t r"><b class="tm t${g.b}">${g.b}팀</b></span></div><div class="meta">${st(g.A)}${st(g.B)}</div></div>`}
+  const v=R=>R?num(R.runs):null,x=v(g.rA),y=v(g.rB),both=!!(g.A&&g.B);
+  const nc=(R,me,ot)=>`n${both&&me<ot?' lo':''}${stOf(R)==='draft'?' df':''}`;
+  const st=R=>!R?'<span class="no">미입력</span>':stOf(R)==='draft'?'<span class="dft">작성 중</span>':`<span>${R.ed?'✎ 수정 '+hm(R.ed):'✓ '+hm(R.sub||R.at)}</span>`;
+  return `<div class="gc"><small>${g.room}</small><div class="gs"><span class="t"><b class="tm t${g.a}">${g.a}팀</b></span><span class="${nc(g.rA,x,y)}">${x??'·'}</span><span class="c">:</span><span class="${nc(g.rB,y,x)}">${y??'·'}</span><span class="t r"><b class="tm t${g.b}">${g.b}팀</b></span></div><div class="meta">${st(g.rA)}${st(g.rB)}</div></div>`}
 
 function renderAdm(){
   if(!okRec||view!=='ad'||rolling)return;
-  const{T,G,All,P,done}=compute(),cfg=D.cfg;
-  $('aSum').textContent=`기록 ${done}/18 입력`+(lastLoad?` · ${hm(lastLoad)} 갱신`:'');
+  const{T,G,All,P,done,drafts}=compute(),cfg=D.cfg;
+  $('aSum').textContent=`제출 ${done}/18`+(lastLoad?` · ${hm(lastLoad)} 갱신`:'');
   $('grid').innerHTML=G.map((row,i)=>`<div class="gr"><b>${i+1}R</b>${row.map(gcell).join('')}</div>`).join('');
-  $('aWarn').innerHTML=done<18?`<p class="warn" style="margin-top:14px">아직 들어오지 않은 기록이 ${18-done}건 있어요. 모두 입력되면 순위가 바뀔 수 있으니, 행운 추첨은 마지막에 하세요.</p>`:'';
+  $('aWarn').innerHTML=done<18?`<p class="warn" style="margin-top:14px">아직 제출되지 않은 기록이 ${18-done}건 있어요${drafts?`(작성 중 ${drafts}건 포함)`:''}. 순위와 시상은 제출된 기록만으로 계산하니, 모두 제출된 뒤 행운 추첨을 하세요.</p>`:'';
 
   /* 상 받는 사람을 차례로 모읍니다: 팀 1~3등 → 최다안타 → 홈런 기념구 → 삼진왕 → 행운 추첨 */
   const won=new Map(),give=(p,l)=>won.set(pid(p),[...(won.get(pid(p))||[]),l]);
@@ -612,18 +712,25 @@ $('pinF').onsubmit=e=>{e.preventDefault();const p=$('pin'),h=fnv(p.value);
   $('pinErr').textContent='';p.value='';route()};
 document.addEventListener('click',e=>{if(!e.target.closest('[data-lock]'))return;okMg=okRec=false;ss.del('mg');ss.del('rec');route()});
 
-const LEAD={in:'경기가 끝나면 스크린 전광판에 나온 기록을 그대로 옮겨 적어 주세요. 순위와 시상 결과는 2차에서 공개합니다.',mg:'팀과 라운드를 골라 저장된 기록을 고치세요. 팀장 화면의 잠금과 상관없이 언제든 고칠 수 있습니다.'};
+const LEAD={in:'경기가 끝나면 스크린 전광판에 나온 기록을 옮겨 적고 제출해 주세요. 순위와 시상 결과는 2차에서 공개합니다.',mg:'팀과 라운드를 골라 저장된 기록을 고치세요. 제출 마감과 상관없이 언제든 고칠 수 있습니다.'};
+const CROWN='<svg viewBox="0 0 26 20" aria-hidden="true"><path d="M2 18L4 6l5.5 5L13 2l3.5 9L22 6l2 12Z" fill="#ffc93c" stroke="#23213a" stroke-width="2" stroke-linejoin="round"/></svg>';
+function renderRoster(){
+  $('rost').innerHTML=[1,2,3,4,5,6].map(n=>{const [cap,...rest]=ROSTER[n];
+    return `<article class="rc t${n}"><span class="tm t${n}">${n}팀</span><p class="cap">${CROWN}<b>${esc(cap)}</b><small>팀장</small></p><ul class="mem">${rest.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></article>`}).join('');
+  const chip=n=>`<b class="tm t${n}">${n}팀</b>`;
+  $('tSched').innerHTML=`<thead><tr><th>라운드</th>${SCHED[0].map(g=>`<th>${g[0]}</th>`).join('')}</tr></thead><tbody>${SCHED.map((row,i)=>`<tr><td>${i+1}라운드</td>${row.map(([,a,b])=>`<td>${chip(a)}<span class="vs2">vs</span>${chip(b)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+}
 function route(){
-  const h=location.hash;view=h==='#record'?'ad':h==='#admin'?'mg':'in';
+  const h=location.hash;view=h==='#record'?'ad':h==='#admin'?'mg':h==='#roster'?'tm':'in';
   const need=(view==='ad'&&!okRec)||(view==='mg'&&!okMg);
-  $('vLock').hidden=!need;$('vIn').hidden=need||view==='ad';$('vAd').hidden=need||view!=='ad';$('bar').hidden=need||view==='ad';
+  $('vLock').hidden=!need;$('vIn').hidden=need||view==='ad'||view==='tm';$('vAd').hidden=need||view!=='ad';$('vTeam').hidden=view!=='tm';$('bar').hidden=need||view==='ad'||view==='tm';
   $('mgHead').hidden=$('mgTools').hidden=view!=='mg';
   $('lead').textContent=view==='mg'?LEAD.mg:LEAD.in;$('teamLbl').textContent=view==='mg'?'고칠 팀':'우리 팀';
-  const cur={in:'#input',ad:'#record',mg:'#admin'}[view];
+  const cur={in:'#input',tm:'#roster',ad:'#record',mg:'#admin'}[view];
   document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')===cur?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   if(need){$('lockT').textContent=view==='mg'?'관리자':'기록 보기';
     $('lockD').textContent=view==='mg'?'저장된 기록을 고치고 운영 설정을 바꾸는 곳입니다. 관리자 비밀번호 4자리를 넣어 주세요.':'순위와 수상자는 시상 때 공개합니다. 비밀번호 4자리를 넣어 주세요.';$('pinErr').textContent=''}
-  else if(view==='ad')renderAdm();else renderIn();
+  else if(view==='ad')renderAdm();else if(view!=='tm')renderIn();
   if(loaded)load();
 }
 addEventListener('hashchange',route);
@@ -631,6 +738,7 @@ addEventListener('hashchange',route);
 /* ---------- 불러오기 ---------- */
 function refresh(){
   if(view==='ad'){renderAdm();return}
+  if(view==='tm'||drag)return;
   renderTop();if(!document.activeElement?.classList.contains('pn'))renderPl();updBar();renderMg();
 }
 function apply(tree){
@@ -638,12 +746,12 @@ function apply(tree){
   D.rec={};for(const v of Object.values(tree.rec||{}))if(v&&v.team&&v.round)D.rec[key(v.team,v.round)]=v;
   D.given={};for(const v of Object.values(tree.given||{}))if(v&&v.k)D.given[v.k]=v;
   D.draw={};for(const v of Object.values(tree.draw||{}))if(v&&v.i)D.draw['s'+v.i]=v;
-  const c=tree.cfg;D.cfg={draws:Number.isFinite(c?.draws)?c.draws:1,spread:c?.spread!==false,lock:c?.lock!==false};
+  const c=tree.cfg;D.cfg={draws:Number.isFinite(c?.draws)?c.draws:1,spread:c?.spread!==false,lock:c?.lock===true};
   if(!S.team)return;
   const t=D.teams['t'+S.team];
   if(!S.rDirty&&hasMem(t))S.members=memFromDoc(t);
   for(let r=1;r<=3;r++)if(!S.drafts[r]?.dirty)S.drafts[r]=fromRec(D.rec[key(S.team,r)]);
-  if(S.auto&&!anyDirty())S.round=[1,2,3].find(r=>!D.rec[key(S.team,r)])||S.round;
+  if(S.auto&&!anyDirty())S.round=nextRound(S.team);
 }
 /* 기록 화면은 5초, 입력 화면은 15초마다 새 기록을 읽습니다. 저장 중에 시작된 읽기는 버립니다. */
 async function load(){
@@ -657,7 +765,7 @@ async function load(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 const saved=+ls.get('team');
 if(saved>=1&&saved<=6)pickTeam(saved);
-route();conn();load();
+renderRoster();route();conn();load();
 }
 </script>
 </body>
