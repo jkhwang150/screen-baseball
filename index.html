@@ -9,11 +9,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Fredoka:wght@500;600;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
-/* VOICE: 송년회 이벤트. 똥꼬발랄하게 통통 튀지만, 입력은 빠르고 분명하게
-   IDEA: 동네 야구장 축제. 만국기 가랜드, 고깔모자 쓴 야구공 마스코트, 스티커처럼 붙인 카드
-   PICTURE: 잔디색 전광판(매치업 + 득점)과 팀 색깔 스티커, 시상 때는 노란 추첨판과 꽃가루
-   COLOUR and TYPE: 코랄 헤더, 하늘색 물방울 바탕, 팀마다 캔디 컬러, 진한 잉크 외곽선 / Jua 제목·버튼, Fredoka 숫자, Gowun Dodum 본문
-   LAYOUT: 입력은 한 열(720px)과 하단 저장 바, 기록 화면은 진행판 → 이벤트상 → 성적상 → 순위 → 개인 기록 */
 :root{color-scheme:light;--bg:#e2f3ff;--ink:#23213a;--mute:#5c5978;--coral:#ff5a4f;--sun:#ffc93c;--sky:#4cc9f0;--mint:#3ddc97;--pink:#ff8fc7;--lilac:#a78bfa;--grass:#1f9d55;--grass2:#0d6532;--gold:#ffe14d;--red:#d22d26;--bd:2.5px solid var(--ink);--sh:4px 4px 0 var(--ink);--sh2:2px 2px 0 var(--ink)}
 .t1{--tc:var(--coral)}.t2{--tc:var(--sun)}.t3{--tc:var(--sky)}.t4{--tc:var(--mint)}.t5{--tc:var(--pink)}.t6{--tc:var(--lilac)}
 *{box-sizing:border-box;min-width:0}
@@ -25,8 +20,6 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 .tb,.rtabs button,.runs button,.sp button,.primary,.ghost,.give,.bs,.add,nav a{transition:transform .08s,box-shadow .08s}
 .tb:active,.runs button:active,.sp button:active,.primary:active,.act:active,.ghost:active,.give:active,.bs:active,.add:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
 button:disabled:active{transform:none}
-
-/* 헤더: 만국기 + 마스코트 + 물결 끝선 */
 .top{position:relative;background:var(--coral);padding:0 max(4vw,16px) 30px}
 .top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:16px;background:radial-gradient(circle at 50% 100%,var(--bg) 10px,transparent 10.6px) 0 0/28px 16px repeat-x}
 .bunt{position:relative;display:flex;justify-content:space-between;max-width:1080px;height:32px;margin:0 auto}
@@ -41,8 +34,6 @@ nav{display:flex;flex-wrap:wrap;gap:8px;max-width:1080px;margin:16px auto 0}
 nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:var(--bd);border-radius:99px;background:#fff;color:var(--ink);text-decoration:none;font:400 18px "Jua",sans-serif;box-shadow:var(--sh2)}
 nav a[aria-current]{background:var(--sun);box-shadow:var(--sh);transform:rotate(-3deg)}
 .conn{width:calc(100% - 32px);max-width:1080px;margin:16px auto 0;padding:8px 14px;border:2px dashed var(--ink);border-radius:14px;background:#fff1c2;text-align:center;font-size:14px}
-
-/* 공통 */
 .wrap{max-width:720px;margin:auto;padding:18px max(4vw,16px) 190px}
 .wide{max-width:1080px}
 .lead{margin:0 0 18px}
@@ -52,8 +43,6 @@ nav a[aria-current]{background:var(--sun);box-shadow:var(--sh);transform:rotate(
 h2.big{margin:0;font:400 clamp(30px,5vw,42px)/1.1 "Jua",sans-serif}
 h3{display:table;margin:42px 0 14px;padding:0 6px;font:400 28px/1.2 "Jua",sans-serif;background:linear-gradient(transparent 58%,var(--sun) 58%,var(--sun) 92%,transparent 92%)}
 .tm{display:inline-block;padding:1px 11px;border:2px solid var(--ink);border-radius:99px;background:var(--tc,#fff);color:var(--ink);font:400 16px/1.45 "Jua",sans-serif;white-space:nowrap;text-shadow:none}
-
-/* 기록 입력 */
 .teams{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .tb{display:flex;align-items:center;justify-content:center;gap:6px;height:54px;border:var(--bd);border-radius:16px;background:#fff;font-size:18px;box-shadow:var(--sh2)}
 .tb i{display:grid;place-items:center;width:27px;height:27px;border:2px solid var(--ink);border-radius:50%;background:var(--tc);font:700 15px/1 "Fredoka",sans-serif;font-style:normal}
@@ -110,16 +99,12 @@ h3{display:table;margin:42px 0 14px;padding:0 6px;font:400 28px/1.2 "Jua",sans-s
 .act{height:52px;padding:0 8px;border:var(--bd);border-radius:16px;font-size:19px;white-space:nowrap;box-shadow:var(--sh2)}
 .act.edit{background:#fff}.act.keep{background:var(--sun)}
 .act:disabled{opacity:.4;box-shadow:none}.primary.act:disabled{opacity:.75}
-
-/* 잠금 화면 */
 .lock{max-width:440px;text-align:center;padding-top:36px}
 .lock .mascot{display:block;width:120px;margin:0 auto 6px}
 .lock form{display:flex;justify-content:center;gap:8px;margin-top:18px}
 #pin{width:180px;height:60px;border:var(--bd);border-radius:18px;background:#fff;color:var(--ink);text-align:center;letter-spacing:.35em;font:700 30px "Fredoka",sans-serif;box-shadow:var(--sh2)}
 .lock .primary{height:60px}
 #pinErr{min-height:1.5em;color:var(--red);font-weight:700}
-
-/* 기록 · 관리자 */
 .ahead{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
 .ahead h2{flex:1 0 auto}
 .mgh{margin-bottom:12px}
@@ -196,15 +181,11 @@ td .tm{padding:0 9px;font-size:14px}
 .reset{display:flex;flex-wrap:wrap;gap:8px}
 .reset input{flex:0 1 220px;height:50px;padding:0 14px;border:var(--bd);border-radius:14px;background:#fff;color:var(--ink);font:400 18px "Jua",sans-serif}
 .danger{color:var(--red)}.danger.sure{background:var(--red);color:#fff}.danger:disabled{opacity:.5;box-shadow:none}
-
-/* 꽃가루 */
 .confetti{position:fixed;inset:0;z-index:60;overflow:hidden;pointer-events:none}
 .confetti i{position:absolute;width:10px;height:15px;border:1.5px solid var(--ink);border-radius:3px;animation:boom 1.25s cubic-bezier(.15,.65,.35,1) forwards}
 @keyframes boom{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
-
 @media(max-width:720px){.rost{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
 @media(max-width:640px){.gr{grid-template-columns:minmax(0,1fr)}.gr>b{margin-top:6px}}
-/* 휴대폰: 기록 칸 2×2, 헤더·득점판을 줄여 입력 공간 확보 */
 @media(max-width:560px){
   .st{grid-template-columns:repeat(2,minmax(0,1fr))}
   .top{padding-bottom:24px}.bunt{height:26px}.bunt i{height:19px}
@@ -330,15 +311,11 @@ td .tm{padding:0 9px;font-size:14px}
 </main>
 <div class="savebar" id="bar"><div class="in"><span id="saveMsg" aria-live="polite"></span><div class="acts" id="acts"><button type="button" class="act edit" id="editBtn" disabled>수정</button><button type="button" class="act keep" id="keepBtn" disabled>저장</button><button type="button" class="primary act" id="saveBtn" disabled>제출</button></div></div></div>
 <script>
-/* ===== 설정 =====
-   DB_URL : Firebase Realtime Database 주소 (README.md 참고).
-            비워 두면 체험 모드로 동작하고, 기록은 지금 쓰는 브라우저에만 저장됩니다.
-   ROOT   : 데이터를 담는 최상위 이름. 리허설을 마치고 실전 전에 바꾸면 기록이 새로 시작됩니다. */
 const DB_URL='';
 const ROOT='sb2026';
 {
 const SCHED=[[['메이저',1,2],['마이너 A',3,4],['마이너 B',5,6]],[['메이저',3,5],['마이너 A',6,1],['마이너 B',4,2]],[['메이저',4,6],['마이너 A',2,5],['마이너 B',1,3]]];
-const PIN_REC=1707688931,PIN_MG=4159456280; /* 기록 탭 1210, 관리자 탭 0317 (해시로 저장) */
+const PIN_REC=1707688931,PIN_MG=4159456280;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store=t=>({get(k){try{return window[t].getItem('sb.'+k)}catch(e){return null}},set(k,v){try{window[t].setItem('sb.'+k,v)}catch(e){}},del(k){try{window[t].removeItem('sb.'+k)}catch(e){}}});
@@ -357,7 +334,6 @@ const arr=x=>Array.isArray(x)?x.filter(Boolean):Object.values(x||{});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const rnd=n=>{try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}catch(e){return Math.floor(Math.random()*n)}};
 const calm=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
-/* 꽃가루: 저장, 추첨 당첨, 상품 전달 때 r(버튼 위치)에서 터집니다. 동작 줄이기 설정이면 생략 */
 function party(r){
   if(calm()||!r)return;
   const box=document.createElement('div'),C=['#ff5a4f','#ffc93c','#4cc9f0','#3ddc97','#ff8fc7','#a78bfa'],x=r.left+r.width/2,y=r.top+r.height/2;
@@ -366,8 +342,6 @@ function party(r){
     s.style.cssText=`left:${x}px;top:${y}px;background:${C[i%6]};--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d+120}px;--r:${Math.random()*900-450}deg;animation-delay:${Math.random()*90}ms`;box.appendChild(s)}
   document.body.appendChild(box);setTimeout(()=>box.remove(),1500);
 }
-
-/* 저장소: Firebase Realtime Database REST(경로마다 .json 하나) 또는 체험 모드(localStorage) */
 const LOCAL=!DB_URL.trim();
 const BASE=DB_URL.trim().replace(/\/+$/,'')+'/'+encodeURIComponent(ROOT);
 const lget=()=>{try{return JSON.parse(localStorage.getItem('sb.local.'+ROOT))||{}}catch(e){return{}}};
@@ -386,18 +360,14 @@ const api={
     if(!r.ok)throw new Error(r.status);
   }
 };
-
-/* 조 편성 (맨 앞이 팀장). 기록 입력에서 팀을 고르면 이 이름이 미리 채워집니다. */
 const ROSTER={1:['최재원','김봉균','김충일','박지현'],2:['표세진','도재호','김지혜','최진우'],3:['김용범','황진경','이병호','백경대'],4:['윤종민','김동민','이건호','강상묵'],5:['김정민','김정윤','유경환','이해중'],6:['김종민','김용찬','안효광']};
 const D={teams:{},rec:{},given:{},draw:{},cfg:{draws:1,spread:true,lock:false}};
 const S={team:0,round:1,auto:true,members:[],rDirty:false,drafts:{},edit:{}};
 let netErr='',loaded=false,wseq=0,timer=0,lastLoad=0,busy=false,pend=0,view='in',rolling=false,armed=0,armDel=false,pool=[],drag=null;
 let okMg=ss.get('mg')==='1',okRec=okMg||ss.get('rec')==='1';
-/* 라운드 상태: 없음 → 임시 저장(draft) → 제출(sub). 제출한 라운드는 '수정'을 눌러야 다시 열리고, 제출 마감이면 열 수 없습니다. */
 const stOf=r=>!r?'none':r.st==='draft'?'draft':'sub';
 const ro=()=>view==='in'&&!!S.team&&stOf(D.rec[key(S.team,S.round)])==='sub'&&(D.cfg.lock||!S.edit[S.round]);
 const nextRound=n=>[1,2,3].find(r=>stOf(D.rec[key(n,r)])!=='sub')||1;
-
 function say(t,bad){const m=$('saveMsg');m.textContent=t;m.classList.toggle('bad',!!bad)}
 function conn(){$('conn').textContent=netErr;$('conn').hidden=!netErr}
 const defMembers=n=>(ROSTER[n]||['','','','']).map((nm,i)=>({id:'m'+(i+1),name:nm}));
@@ -407,8 +377,6 @@ const used=id=>[1,2,3].some(r=>any(S.drafts[r]?.stats[id]));
 const probs=(m,s)=>s.h>s.ab?'안타가 타수보다 많아요.':s.h+s.so>s.ab?'안타와 삼진을 합하면 타수보다 많아요.':s.hr>s.h?'홈런은 안타에 포함돼요. 홈런이 안타보다 많을 수 없어요.':(any(s)&&!m.name.trim())?'선수 이름을 적어 주세요.':'';
 const memFromDoc=t=>arr(t?.members).map(m=>({id:String(m.id),name:String(m.name||'')}));
 const hasMem=t=>arr(t?.members).length>0;
-
-/* ---------- 기록 입력 ---------- */
 function pickTeam(n){
   S.team=n;if(view==='in')ls.set('team',n);
   const t=D.teams['t'+n];
@@ -467,8 +435,6 @@ function renderMg(){
   b.textContent=!has?`${S.team}팀 ${S.round}라운드는 저장된 기록이 없어요`:armDel?`한 번 더 누르면 ${S.team}팀 ${S.round}라운드 기록을 지웁니다`:`${S.team}팀 ${S.round}라운드 기록 지우기`;
 }
 function renderIn(){renderTop();renderPl();updBar();renderMg()}
-
-/* kind: 'draft'(저장 = 임시 저장) 또는 'sub'(제출 = 집계 반영). 관리자 저장은 항상 제출 상태로 남깁니다. */
 async function save(kind){
   if(!loaded||busy||!S.team||ro())return;
   const d=S.drafts[S.round],mg=view==='mg',sub=mg||kind==='sub',word=sub?'제출':'저장';
@@ -516,8 +482,6 @@ $('addP').onclick=()=>{if(ro())return;S.members.push({id:'m'+Date.now().toString
 $('saveBtn').onclick=()=>save('sub');
 $('keepBtn').onclick=()=>save('draft');
 $('editBtn').onclick=()=>{if(view!=='in'||!S.team||D.cfg.lock||busy||stOf(D.rec[key(S.team,S.round)])!=='sub')return;S.edit[S.round]=true;renderIn()};
-
-/* 선수 순서 바꾸기: 손잡이를 끌어 위아래로(마우스·터치). 화면 위아래 끝에 닿으면 자동 스크롤, 키보드는 ↑↓ */
 const cardOf=id=>[...$('players').querySelectorAll('.pc')].find(c=>c.dataset.m===id);
 function follow(){
   const c=drag.card,gap=16;let dy=drag.cy+scrollY-drag.y0,n;
@@ -562,7 +526,7 @@ $('delRec').onclick=async()=>{
   catch(e){busy=false;renderIn();say('지우지 못했어요. 다시 눌러 주세요.',true)}
   wseq++;
 };
-/* 전체 초기화: 최신 데이터를 다시 읽고 명단·기록·전달·추첨을 항목별로 지웁니다(운영 설정은 유지). */
+
 $('rsIn').oninput=e=>{$('rsBtn').disabled=e.target.value.trim()!=='초기화'};
 $('rsBtn').onclick=async()=>{
   if(view!=='mg'||!okMg||busy||$('rsIn').value.trim()!=='초기화')return;
@@ -578,11 +542,9 @@ $('rsBtn').onclick=async()=>{
   }catch(e){msg.textContent='일부를 지우지 못했어요. 다시 시도해 주세요.';$('rsBtn').disabled=false}
   busy=false;wseq++;renderIn();
 };
-
-/* ---------- 기록(집계·시상) ---------- */
 function compute(){
   const T={};for(let n=1;n<=6;n++)T[n]={n,rs:[null,null,null],tot:0,ra:0,w:0,d:0,l:0,has:false};
-  /* 집계에는 제출한 기록만 씁니다. 진행판에는 임시 저장(작성 중)도 흐리게 보여 줍니다. */
+
   const sub=(t,r)=>{const x=D.rec[key(t,r)];return stOf(x)==='sub'?x:null};
   const G=SCHED.map((row,i)=>row.map(([room,a,b])=>{const r=i+1,A=sub(a,r),B=sub(b,r);
     for(const [t,R] of [[a,A],[b,B]])if(R){T[t].rs[i]=num(R.runs);T[t].tot+=num(R.runs);T[t].has=true}
@@ -610,7 +572,6 @@ function gcell(g){
   const nc=(R,me,ot)=>`n${both&&me<ot?' lo':''}${stOf(R)==='draft'?' df':''}`;
   const st=R=>!R?'<span class="no">미입력</span>':stOf(R)==='draft'?'<span class="dft">작성 중</span>':`<span>${R.ed?'✎ 수정 '+hm(R.ed):'✓ '+hm(R.sub||R.at)}</span>`;
   return `<div class="gc"><small>${g.room}</small><div class="gs"><span class="t"><b class="tm t${g.a}">${g.a}팀</b></span><span class="${nc(g.rA,x,y)}">${x??'·'}</span><span class="c">:</span><span class="${nc(g.rB,y,x)}">${y??'·'}</span><span class="t r"><b class="tm t${g.b}">${g.b}팀</b></span></div><div class="meta">${st(g.rA)}${st(g.rB)}</div></div>`}
-
 function renderAdm(){
   if(!okRec||view!=='ad'||rolling)return;
   const{T,G,All,P,done,drafts}=compute(),cfg=D.cfg;
@@ -618,7 +579,6 @@ function renderAdm(){
   $('grid').innerHTML=G.map((row,i)=>`<div class="gr"><b>${i+1}R</b>${row.map(gcell).join('')}</div>`).join('');
   $('aWarn').innerHTML=done<18?`<p class="warn" style="margin-top:14px">아직 제출되지 않은 기록이 ${18-done}건 있어요${drafts?`(작성 중 ${drafts}건 포함)`:''}. 순위와 시상은 제출된 기록만으로 계산하니, 모두 제출된 뒤 행운 추첨을 하세요.</p>`:'';
 
-  /* 상 받는 사람을 차례로 모읍니다: 팀 1~3등 → 최다안타 → 홈런 기념구 → 삼진왕 → 행운 추첨 */
   const won=new Map(),give=(p,l)=>won.set(pid(p),[...(won.get(pid(p))||[]),l]);
   const byAvg=(a,b)=>b.h*a.ab-a.h*b.ab;
   const ts=T.filter(t=>t.has).sort((x,y)=>y.tot-x.tot||y.w-x.w||x.ra-y.ra||x.n-y.n);
@@ -673,7 +633,6 @@ function renderAdm(){
 
   $('draws').textContent=cfg.draws;$('spread').checked=!!cfg.spread;
 }
-
 async function drawSlot(i){
   if(rolling||!loaded)return;
   const cur=D.draw['s'+i],cand=pool.filter(p=>!cur||!(p.t===Number(cur.t)&&p.id===String(cur.id)));
@@ -711,7 +670,6 @@ $('pinF').onsubmit=e=>{e.preventDefault();const p=$('pin'),h=fnv(p.value);
   else{$('pinErr').textContent='비밀번호가 맞지 않아요.';p.value='';p.focus();const f=$('pinF');f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');return}
   $('pinErr').textContent='';p.value='';route()};
 document.addEventListener('click',e=>{if(!e.target.closest('[data-lock]'))return;okMg=okRec=false;ss.del('mg');ss.del('rec');route()});
-
 const LEAD={in:'경기가 끝나면 스크린 전광판에 나온 기록을 옮겨 적고 제출해 주세요. 순위와 시상 결과는 2차에서 공개합니다.',mg:'팀과 라운드를 골라 저장된 기록을 고치세요. 제출 마감과 상관없이 언제든 고칠 수 있습니다.'};
 const CROWN='<svg viewBox="0 0 26 20" aria-hidden="true"><path d="M2 18L4 6l5.5 5L13 2l3.5 9L22 6l2 12Z" fill="#ffc93c" stroke="#23213a" stroke-width="2" stroke-linejoin="round"/></svg>';
 function renderRoster(){
@@ -734,8 +692,6 @@ function route(){
   if(loaded)load();
 }
 addEventListener('hashchange',route);
-
-/* ---------- 불러오기 ---------- */
 function refresh(){
   if(view==='ad'){renderAdm();return}
   if(view==='tm'||drag)return;
@@ -753,7 +709,6 @@ function apply(tree){
   for(let r=1;r<=3;r++)if(!S.drafts[r]?.dirty)S.drafts[r]=fromRec(D.rec[key(S.team,r)]);
   if(S.auto&&!anyDirty())S.round=nextRound(S.team);
 }
-/* 기록 화면은 5초, 입력 화면은 15초마다 새 기록을 읽습니다. 저장 중에 시작된 읽기는 버립니다. */
 async function load(){
   clearTimeout(timer);const seq=wseq;
   try{
