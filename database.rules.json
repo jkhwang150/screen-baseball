@@ -1,0 +1,12 @@
+{
+  "rules": {
+    "$root": {
+      ".read": true,
+      "teams": { "$id": { ".write": "now < 1798729200000" } },
+      "rec":   { "$id": { ".write": "now < 1798729200000" } },
+      "given": { "$id": { ".write": "now < 1798729200000" } },
+      "draw":  { "$id": { ".write": "now < 1798729200000" } },
+      "cfg":   { ".write": "now < 1798729200000" }
+    }
+  }
+}
