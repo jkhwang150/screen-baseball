@@ -173,6 +173,15 @@ h3{display:table;margin:42px 0 14px;padding:0 6px;font:400 28px/1.2 "Jua",sans-s
 .redraw{background:#fff}.redraw.sure{background:var(--coral);color:#fff}
 .pool{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .pool span{padding:2px 10px;border:2px solid var(--ink);border-radius:99px;background:var(--tc,#fff);font:400 14px "Jua",sans-serif}
+.pool em{font-style:normal;font-size:14px}
+.pool span.inc{display:inline-flex;align-items:center;border-style:dashed}
+.cx{display:grid;place-items:center;width:28px;height:28px;margin:-4px -8px -4px 2px;border:0;border-radius:50%;background:none;color:var(--red);font:700 18px/1 "Fredoka",sans-serif}
+.ltabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 6px}
+.ltabs button{min-height:44px;padding:0 16px;border:var(--bd);border-radius:99px;background:#fff;font-size:17px;box-shadow:var(--sh2)}
+.ltabs button[aria-pressed=true]{background:var(--ink);color:#fff}
+.lw{margin-top:6px}.lw li{border-color:rgba(35,33,58,.3)}.lw .nm small{color:var(--ink);opacity:.75}
+.xb{flex:none;width:44px;height:44px;border:2px solid var(--ink);border-radius:12px;background:#fff;color:var(--red);font:700 24px/1 "Fredoka",sans-serif;box-shadow:var(--sh2)}
+.xb:active{transform:translate(2px,2px);box-shadow:none}
 .scroll{overflow-x:auto;border:var(--bd);border-radius:20px;background:#fff;box-shadow:var(--sh)}
 table{width:100%;border-collapse:collapse}
 th,td{padding:10px 12px;border-bottom:1.5px dashed #d2cfe6;text-align:left;white-space:nowrap}
@@ -276,7 +285,7 @@ td .tm{padding:0 9px;font-size:14px}
     <button type="button" class="ghost danger" id="delRec" hidden></button>
     <h3>운영 설정</h3>
     <div class="set" id="setBox">
-      <div class="sp"><span>행운 추첨 인원</span><button type="button" data-dr="-1" aria-label="추첨 인원 줄이기">−</button><output id="draws">1</output><button type="button" data-dr="1" aria-label="추첨 인원 늘리기">+</button></div>
+      <div class="sp"><span>행운 추첨 준비 수량</span><button type="button" data-dr="-1" aria-label="준비 수량 줄이기">−</button><output id="draws">1</output><button type="button" data-dr="1" aria-label="준비 수량 늘리기">+</button></div>
       <label><input type="checkbox" id="spread">이벤트상은 아직 상이 없는 사람에게</label>
       <label><input type="checkbox" id="lockC">제출 마감 (팀장이 제출한 라운드를 더 못 고치게)</label>
     </div>
@@ -384,9 +393,11 @@ const api={
   }
 };
 const ROSTER={1:['최재원','김봉균','김충일','박지현'],2:['표세진','도재호','김지혜','최진우'],3:['김용범','황진경','이병호','백경대'],4:['윤종민','김동민','이건호','강상묵'],5:['김정민','김정윤','유경환','이해중'],6:['김종민','김용찬','안효광']};
+const GUESTS=['노영선','박창모'];
+const tlabel=t=>Number(t)?Number(t)+'팀':'2부';
 const D={teams:{},rec:{},given:{},draw:{},cfg:{draws:1,spread:true,lock:false}};
 const S={team:0,round:1,auto:true,members:[],rDirty:false,drafts:{},edit:{}};
-let netErr='',loaded=false,wseq=0,timer=0,lastLoad=0,busy=false,pend=0,view='in',rolling=false,armed=0,armDel=false,pool=[],drag=null;
+let netErr='',loaded=false,wseq=0,timer=0,lastLoad=0,busy=false,pend=0,view='in',rolling=false,armDel=false,pool=[],drag=null;
 let okMg=ss.get('mg')==='1',okRec=okMg||ss.get('rec')==='1';
 const stOf=r=>!r?'none':r.st==='draft'?'draft':'sub';
 const ro=()=>view==='in'&&!!S.team&&stOf(D.rec[key(S.team,S.round)])==='sub'&&(D.cfg.lock||!S.edit[S.round]);
@@ -557,9 +568,10 @@ $('rsBtn').onclick=async()=>{
   try{
     const tree=await api.all()||{},paths=[];
     for(const g of ['teams','rec','given','draw'])for(const k of Object.keys(tree[g]||{}))paths.push(g+'/'+k);
-    if(LOCAL){localStorage.setItem('sb.local.'+ROOT,JSON.stringify(tree.cfg?{cfg:tree.cfg}:{}))}
-    else await Promise.all(paths.map(p=>api.put(p,null)));
-    apply(tree.cfg?{cfg:tree.cfg}:{});
+    const c0=tree.cfg?{draws:tree.cfg.draws,spread:tree.cfg.spread,lock:tree.cfg.lock}:null;
+    if(LOCAL){localStorage.setItem('sb.local.'+ROOT,JSON.stringify(c0?{cfg:c0}:{}))}
+    else{await Promise.all(paths.map(p=>api.put(p,null)));if(c0)await api.put('cfg',c0)}
+    apply(c0?{cfg:c0}:{});
     if(S.team)pickTeam(S.team);
     $('rsIn').value='';msg.textContent=`초기화했어요 · ${hm(Date.now())} · ${paths.length}건 삭제`;
   }catch(e){msg.textContent='일부를 지우지 못했어요. 다시 시도해 주세요.';$('rsBtn').disabled=false}
@@ -612,27 +624,33 @@ function renderAdm(){
   hrL.forEach(p=>give(p,'홈런 기념구'));
   const free=p=>!cfg.spread||!won.has(pid(p));
   const kL=P.filter(p=>p.so>0&&free(p)).sort((a,b)=>b.so-a.so||a.h-b.h);
-  const K=kL.filter(p=>p.so===kL[0].so),kNext=kL.filter(p=>p.so<(kL[0]?.so||0)).slice(0,2);
-  K.forEach(p=>give(p,'삼진왕'));
-  const slots=[];
-  for(let i=1;i<=cfg.draws;i++){const v=D.draw['s'+i],p=v&&All.find(x=>x.t===Number(v.t)&&x.id===String(v.id));slots.push({i,v,p});if(p)give(p,'행운 추첨')}
-  const drawn=new Set(slots.filter(s=>s.p).map(s=>pid(s.p)));
-  pool=All.filter(p=>cfg.spread?!won.has(pid(p)):!drawn.has(pid(p)));
-  $('aCov').textContent=`상 받는 사람 ${won.size}/${All.length}명`;
+  const K=pick(kL,2,(p,q)=>p.so===q.so);
+  K.win.forEach(p=>give(p,'삼진왕'));
+  const People=[...All,...GUESTS.map((name,i)=>({t:0,id:'g'+(i+1),name,ab:0,h:0,hr:0,so:0}))];
+  const wins=Object.entries(D.draw).map(([key,v])=>({key,v,p:People.find(x=>x.t===Number(v.t)&&x.id===String(v.id))})).sort((a,b)=>(a.v.at||0)-(b.v.at||0));
+  wins.forEach(w=>{if(w.p)give(w.p,'행운 추첨')});
+  const drawn=new Set(wins.filter(w=>w.p).map(w=>pid(w.p))),inc=cfg.inc||{};
+  pool=People.filter(p=>!drawn.has(pid(p))&&(!cfg.spread||inc[pid(p)]||!won.has(pid(p))));
+  const others=cfg.spread?People.filter(p=>won.has(pid(p))&&!drawn.has(pid(p))&&!inc[pid(p)]):[];
+  $('aCov').textContent=`상 받는 사람 ${won.size}/${People.length}명`;
 
   const pr=(k,p,sub,val)=>row(`${k}-t${p.t}-${p.id}`,p.name,sub,val);
-  const left=5-hrL.length;
-  const lot=`<article class="ac lot"><header><h4>행운 추첨</h4><span>꿀스틱 등 · ${cfg.draws}명</span></header>${cfg.draws?slots.map(s=>s.v
-    ?`<div class="slot" data-slot="${s.i}"><span class="roll">${esc(s.p?.name||s.v.name)}<small class="tm t${Number(s.v.t)||0}">${Number(s.v.t)||''}팀</small></span>${giveBtn(`draw-s${s.i}-t${s.v.t}-${s.v.id}`)}<button type="button" class="bs redraw${armed===s.i?' sure':''}" data-redraw="${s.i}">${armed===s.i?'한 번 더 누르면 다시 뽑아요':'다시 뽑기'}</button></div>`
-    :`<div class="slot" data-slot="${s.i}"><span class="roll q">${s.i}번째 추첨</span><button type="button" class="bs draw" data-draw="${s.i}"${pool.length?'':' disabled'}>추첨하기</button></div>`).join(''):'<p class="nx">집계 기준에서 행운 추첨 인원을 정하세요.</p>'}
-    <p class="nx">추첨 대상 ${pool.length}명${cfg.spread?' · 아직 상이 없는 사람':''}</p><div class="pool">${pool.map(p=>`<span class="t${p.t}">${esc(p.name)} · ${p.t}팀</span>`).join('')}</div></article>`;
+  const left=5-hrL.length,last=wins[wins.length-1];
+  const lotList=lotTab==='pool'
+    ?`<p class="nx">${cfg.spread?'아직 상이 없는 사람과 2부 참석자예요.':'행운 추첨에 아직 안 뽑힌 사람이에요.'}</p><div class="pool">${pool.map(p=>inc[pid(p)]&&won.has(pid(p))?`<span class="t${p.t} inc">${esc(p.name)} · ${tlabel(p.t)}<button type="button" class="cx" data-uninc="${esc(pid(p))}" aria-label="${esc(p.name)} 받은 사람으로 되돌리기">×</button></span>`:`<span class="t${p.t}">${esc(p.name)} · ${tlabel(p.t)}</span>`).join('')||'<em>추첨 대상이 없어요.</em>'}</div>${pool.some(p=>inc[pid(p)]&&won.has(pid(p)))?'<p class="nx">점선 칩은 다른 상을 받았지만 추첨 대상에 넣은 사람이에요. ×를 누르면 받은 사람으로 돌아갑니다.</p>':''}`
+    :`<p class="nx">실수했으면 X를 누르세요. 그 사람이 추첨 대상으로 돌아갑니다.</p><ul class="wl lw">${
+      wins.map(w=>{const n=w.p?.name||w.v.name;return `<li><span class="nm">${esc(n)}<small>${tlabel(w.v.t)} · 행운 추첨 ${hm(w.v.at)}</small></span>${giveBtn('draw-'+w.key)}<button type="button" class="xb" data-undraw="${esc(w.key)}" aria-label="${esc(n)} 당첨 취소하고 추첨 대상으로">×</button></li>`}).join('')}${
+      others.map(p=>`<li><span class="nm">${esc(p.name)}<small>${tlabel(p.t)} · ${esc(won.get(pid(p)).join(', '))}</small></span><button type="button" class="xb" data-inc="${esc(pid(p))}" aria-label="${esc(p.name)} 추첨 대상에 넣기">×</button></li>`).join('')}</ul>${wins.length+others.length?'':'<p class="empty">아직 받은 사람이 없어요.</p>'}`;
+  const lot=`<article class="ac lot"><header><h4>행운 추첨</h4><span>남는 상품 · 뽑은 ${wins.length} / 준비 ${cfg.draws}</span></header>
+    <div class="slot"><span class="roll${last?'':' q'}" id="lotName">${last?`${esc(last.p?.name||last.v.name)}<small class="tm t${Number(last.v.t)||0}">${tlabel(last.v.t)}</small>`:'누가 뽑힐까요?'}</span><button type="button" class="bs draw" data-draw${pool.length?'':' disabled'}>추첨하기</button></div>
+    ${cfg.draws&&wins.length>cfg.draws?`<p class="warn">준비 수량(${cfg.draws}개)보다 많이 뽑았어요.</p>`:''}
+    <div class="ltabs"><button type="button" data-ltab="pool" aria-pressed="${lotTab==='pool'}">추첨 대상 ${pool.length}명</button><button type="button" data-ltab="won" aria-pressed="${lotTab==='won'}">받은 사람 ${wins.length+others.length}명</button></div>${lotList}</article>`;
   $('events').innerHTML=[
     card('홈런 기념구','대형 홈런볼 · 홈런 친 사람 모두',hrL.map(p=>pr('hr',p,p.t+'팀','홈런 '+p.hr)),
       hrL.length>5?`홈런 친 사람이 ${hrL.length}명이에요. 준비 수량(예상 5개)을 확인해 주세요.`:'',
-      done===18&&left>0?`준비한 5개 중 ${left}개가 남아요. 행운 추첨 인원을 늘려서 쓰면 됩니다.`:'','a-hr'),
-    card('삼진왕','위로상 · 꿀스틱',K.map(p=>pr('so',p,`${p.t}팀 · ${p.h}안타`,'삼진 '+p.so)),
-      K.length>1?'동률이에요. 가위바위보로 정해 보세요.':'',
-      kNext.length?`다음 순위: ${kNext.map(p=>who(p)+' 삼진 '+p.so).join(', ')}`:'','a-so'),
+      done===18&&left>0?`준비한 5개 중 ${left}개가 남아요. 행운 추첨 준비 수량을 늘려서 쓰면 됩니다.`:'','a-hr'),
+    card('삼진왕','위로상 · 꿀스틱 · 2명',K.win.map(p=>pr('so',p,`${p.t}팀 · ${p.h}안타`,'삼진 '+p.so)),
+      K.tail.length?`2위와 삼진 수가 같은 사람: ${K.tail.map(who).join(', ')}. 안타 적은 순으로 잘랐으니 필요하면 가위바위보로 정해 보세요.`:'','','a-so'),
     lot
   ].join('');
 
@@ -656,34 +674,41 @@ function renderAdm(){
 
   $('draws').textContent=cfg.draws;$('spread').checked=!!cfg.spread;
 }
-async function drawSlot(i){
-  if(rolling||!loaded)return;
-  const cur=D.draw['s'+i],cand=pool.filter(p=>!cur||!(p.t===Number(cur.t)&&p.id===String(cur.id)));
-  if(!cand.length)return;
-  const win=cand[rnd(cand.length)],el=document.querySelector(`[data-slot="${i}"] .roll`);
+let lotTab='pool';
+async function drawOne(){
+  if(rolling||!loaded||!pool.length)return;
+  const cand=[...pool],win=cand[rnd(cand.length)],el=$('lotName');
   if(el&&cand.length>1&&!calm()){
     rolling=true;el.classList.remove('q');let d=45,k=rnd(cand.length);
-    while(d<300){const p=cand[k++%cand.length];el.textContent=`${p.name} · ${p.t}팀`;await wait(d);d*=1.13}
+    while(d<300){const p=cand[k++%cand.length];el.textContent=`${p.name} · ${tlabel(p.t)}`;await wait(d);d*=1.13}
     rolling=false;
   }
-  const v={i,t:win.t,id:win.id,name:win.name,at:Date.now()};
-  D.draw['s'+i]=v;armed=0;wseq++;renderAdm();
-  const hit=document.querySelector(`[data-slot="${i}"] .roll`);
-  if(hit){hit.classList.add('hit');party(hit.getBoundingClientRect())}
-  try{await api.put('draw/s'+i,v)}catch(e){if(cur)D.draw['s'+i]=cur;else delete D.draw['s'+i];renderAdm()}
+  const key='d'+Date.now().toString(36)+rnd(1296).toString(36),v={t:win.t,id:win.id,name:win.name,at:Date.now()};
+  D.draw[key]=v;wseq++;renderAdm();
+  const hit=$('lotName');if(hit){hit.classList.add('hit');party(hit.getBoundingClientRect())}
+  try{await api.put('draw/'+key,v)}catch(e){delete D.draw[key];renderAdm()}
+  wseq++;
+}
+async function undraw(key){
+  const v=D.draw[key];if(!v||!loaded)return;
+  const gk='draw-'+key,g=D.given[gk];
+  delete D.draw[key];delete D.given[gk];wseq++;renderAdm();
+  try{await api.put('draw/'+key,null);if(g)await api.put('given/'+gk,null)}catch(e){D.draw[key]=v;if(g)D.given[gk]=g;renderAdm()}
   wseq++;
 }
 const onPrize=async e=>{
-  const dr=e.target.closest('[data-draw]');if(dr){drawSlot(+dr.dataset.draw);return}
-  const re=e.target.closest('[data-redraw]');
-  if(re){const i=+re.dataset.redraw;if(armed!==i){armed=i;renderAdm();setTimeout(()=>{if(armed===i){armed=0;renderAdm()}},4000);return}drawSlot(i);return}
+  if(e.target.closest('[data-draw]')){drawOne();return}
+  const lt=e.target.closest('[data-ltab]');if(lt){lotTab=lt.dataset.ltab;renderAdm();return}
+  const ud=e.target.closest('[data-undraw]');if(ud){undraw(ud.dataset.undraw);return}
+  const ic=e.target.closest('[data-inc]');if(ic){D.cfg.inc={...(D.cfg.inc||{}),[ic.dataset.inc]:true};saveCfg();return}
+  const un=e.target.closest('[data-uninc]');if(un){const n={...(D.cfg.inc||{})};delete n[un.dataset.uninc];D.cfg.inc=n;saveCfg();return}
   const b=e.target.closest('[data-g]');if(!b||!loaded||b.disabled)return;const k=b.dataset.g,was=D.given[k];
   b.disabled=true;wseq++;if(!was)party(b.getBoundingClientRect());
   try{if(was){delete D.given[k];renderAdm();await api.put('given/'+k,null)}else{D.given[k]={k,at:Date.now()};renderAdm();await api.put('given/'+k,D.given[k])}}
   catch(err){if(was)D.given[k]=was;else delete D.given[k];renderAdm()}
   wseq++};
 $('events').onclick=onPrize;$('awards').onclick=onPrize;
-async function saveCfg(){renderSet();renderIn();wseq++;try{await api.put('cfg',{draws:D.cfg.draws,spread:!!D.cfg.spread,lock:!!D.cfg.lock})}catch(e){}wseq++}
+async function saveCfg(){renderSet();renderIn();renderAdm();wseq++;try{await api.put('cfg',{draws:D.cfg.draws,spread:!!D.cfg.spread,lock:!!D.cfg.lock,inc:D.cfg.inc||{}})}catch(e){}wseq++}
 $('setBox').onclick=e=>{const b=e.target.closest('[data-dr]');if(!b)return;D.cfg.draws=Math.max(0,Math.min(10,D.cfg.draws+ +b.dataset.dr));saveCfg()};
 $('spread').onchange=e=>{D.cfg.spread=e.target.checked;saveCfg()};
 $('lockC').onchange=e=>{D.cfg.lock=e.target.checked;saveCfg()};
@@ -724,8 +749,8 @@ function apply(tree){
   D.teams={};for(const v of Object.values(tree.teams||{}))if(v&&v.team)D.teams['t'+v.team]=v;
   D.rec={};for(const v of Object.values(tree.rec||{}))if(v&&v.team&&v.round)D.rec[key(v.team,v.round)]=v;
   D.given={};for(const v of Object.values(tree.given||{}))if(v&&v.k)D.given[v.k]=v;
-  D.draw={};for(const v of Object.values(tree.draw||{}))if(v&&v.i)D.draw['s'+v.i]=v;
-  const c=tree.cfg;D.cfg={draws:Number.isFinite(c?.draws)?c.draws:1,spread:c?.spread!==false,lock:c?.lock===true};
+  D.draw={};for(const [k,v] of Object.entries(tree.draw||{}))if(v&&v.name)D.draw[k]=v;
+  const c=tree.cfg;D.cfg={draws:Number.isFinite(c?.draws)?c.draws:1,spread:c?.spread!==false,lock:c?.lock===true,inc:c&&c.inc&&typeof c.inc==='object'?c.inc:{}};
   if(!S.team)return;
   const t=D.teams['t'+S.team];
   if(!S.rDirty&&hasMem(t))S.members=memFromDoc(t);
