@@ -201,6 +201,8 @@ td .tm{padding:0 9px;font-size:14px}
 .reset{display:flex;flex-wrap:wrap;gap:8px}
 .reset input{flex:0 1 220px;height:50px;padding:0 14px;border:var(--bd);border-radius:14px;background:#fff;color:var(--ink);font:400 18px "Jua",sans-serif}
 .danger{color:var(--red)}.danger.sure{background:var(--red);color:#fff}.danger:disabled{opacity:.5;box-shadow:none}
+.toast{position:fixed;left:50%;bottom:calc(130px + env(safe-area-inset-bottom));z-index:70;max-width:calc(100% - 32px);padding:10px 16px;border:var(--bd);border-radius:14px;background:#fff1c2;font:400 16px/1.4 "Jua",sans-serif;box-shadow:var(--sh);opacity:0;transform:translate(-50%,16px);transition:opacity .2s,transform .2s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
 .confetti{position:fixed;inset:0;z-index:60;overflow:hidden;pointer-events:none}
 .confetti i{position:absolute;width:10px;height:15px;border:1.5px solid var(--ink);border-radius:3px;animation:boom 1.25s cubic-bezier(.15,.65,.35,1) forwards}
 @keyframes boom{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
@@ -383,9 +385,15 @@ const api={
     const r=await fx(BASE+'.json',{cache:'no-store'});if(!r.ok)throw new Error(r.status);
     return(await r.json())||{};
   },
+  async get(path){
+    if(LOCAL){let o=lget();for(const p of path.split('/'))o=o&&typeof o==='object'?o[p]:undefined;return o??null}
+    const r=await fx(BASE+'/'+path.split('/').map(encodeURIComponent).join('/')+'.json',{cache:'no-store'});if(!r.ok)throw new Error(r.status);
+    return await r.json();
+  },
   async put(path,val){
-    if(LOCAL){const t=lget(),[a,b]=path.split('/');
-      if(b){t[a]=t[a]||{};if(val==null)delete t[a][b];else t[a][b]=val}else if(val==null)delete t[a];else t[a]=val;
+    if(LOCAL){const t=lget(),ps=path.split('/');let o=t;
+      for(let i=0;i<ps.length-1;i++)o=o[ps[i]]=(o[ps[i]]&&typeof o[ps[i]]==='object')?o[ps[i]]:{};
+      const k=ps[ps.length-1];if(val==null)delete o[k];else o[k]=val;
       localStorage.setItem('sb.local.'+ROOT,JSON.stringify(t));return}
     const url=BASE+'/'+path.split('/').map(encodeURIComponent).join('/')+'.json';
     const r=await fx(url,val==null?{method:'DELETE'}:{method:'PUT',body:JSON.stringify(val)});
@@ -396,30 +404,34 @@ const ROSTER={1:['최재원','김봉균','김충일','박지현'],2:['표세진'
 const GUESTS=['노영선','박창모'];
 const tlabel=t=>Number(t)?Number(t)+'팀':'2부';
 const D={teams:{},rec:{},given:{},draw:{},cfg:{draws:1,spread:true,lock:false}};
-const S={team:0,round:1,auto:true,members:[],rDirty:false,drafts:{},edit:{}};
-let netErr='',loaded=false,wseq=0,timer=0,lastLoad=0,busy=false,pend=0,view='in',rolling=false,armDel=false,pool=[],drag=null;
+const S={team:0,round:1,auto:true,members:[],rDirty:false,drafts:{},edit:{},removed:new Set()};
+let netErr='',loaded=false,wseq=0,timer=0,lastLoad=0,busy=false,pend=0,view='in',rolling=false,armDel=false,pool=[],drag=null,seenReset=null;
 let okMg=ss.get('mg')==='1',okRec=okMg||ss.get('rec')==='1';
 const stOf=r=>!r?'none':r.st==='draft'?'draft':'sub';
 const ro=()=>view==='in'&&!!S.team&&stOf(D.rec[key(S.team,S.round)])==='sub'&&(D.cfg.lock||!S.edit[S.round]);
+const locked=()=>ro()||!loaded||busy;
 const nextRound=n=>[1,2,3].find(r=>stOf(D.rec[key(n,r)])!=='sub')||1;
 function say(t,bad){const m=$('saveMsg');m.textContent=t;m.classList.toggle('bad',!!bad)}
+function toast(m){let el=$('toast');if(!el){el=document.createElement('div');el.id='toast';el.className='toast';el.setAttribute('role','status');document.body.appendChild(el)}
+  el.textContent=m;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),3800)}
 function conn(){$('conn').textContent=netErr;$('conn').hidden=!netErr}
 const defMembers=n=>(ROSTER[n]||['','','','']).map((nm,i)=>({id:'m'+(i+1),name:nm}));
-const fromRec=r=>({runs:num(r?.runs),stats:JSON.parse(JSON.stringify(r?.stats||{})),dirty:false});
+const ver=r=>r?`${r.at||''}|${r.ed||''}|${r.st||''}`:'';
+const fromRec=r=>({runs:num(r?.runs),stats:JSON.parse(JSON.stringify(r?.stats||{})),dirty:false,base:ver(r)});
 const anyDirty=()=>S.rDirty||[1,2,3].some(r=>S.drafts[r]?.dirty);
 const used=id=>[1,2,3].some(r=>any(S.drafts[r]?.stats[id]));
 const probs=(m,s)=>s.h>s.ab?'안타가 타수보다 많아요.':s.h+s.so>s.ab?'안타와 삼진을 합하면 타수보다 많아요.':s.hr>s.h?'홈런은 안타에 포함돼요. 홈런이 안타보다 많을 수 없어요.':(any(s)&&!m.name.trim())?'선수 이름을 적어 주세요.':'';
 const memFromDoc=t=>arr(t?.members).map(m=>({id:String(m.id),name:String(m.name||'')}));
 const hasMem=t=>arr(t?.members).length>0;
-function pickTeam(n){
-  S.team=n;if(view==='in')ls.set('team',n);
+function loadTeam(n){
+  S.team=n;
   const t=D.teams['t'+n];
   S.members=hasMem(t)?memFromDoc(t):defMembers(n);
-  S.rDirty=false;S.drafts={};S.edit={};
+  S.rDirty=false;S.drafts={};S.edit={};S.removed=new Set();armDel=false;
   for(let r=1;r<=3;r++)S.drafts[r]=fromRec(D.rec[key(n,r)]);
   S.round=nextRound(n);S.auto=true;
-  renderIn();
 }
+function pickTeam(n){if(view==='in')ls.set('team',n);loadTeam(n);renderIn()}
 function renderTop(){
   $('teams').innerHTML=[1,2,3,4,5,6].map(n=>`<button type="button" class="tb t${n}" data-t="${n}" aria-pressed="${S.team===n}"><i>${n}</i>팀</button>`).join('');
   $('inBody').hidden=!S.team;$('pick').hidden=!!S.team;
@@ -427,7 +439,7 @@ function renderTop(){
   $('rtabs').innerHTML=[1,2,3].map(r=>{const o=opp(S.team,r),rec=D.rec[key(S.team,r)],d=S.drafts[r];
     const st=d.dirty?'<i class="dirty">저장 안 함</i>':!rec?'<i>미입력</i>':stOf(rec)==='draft'?`<i class="dft">임시 저장 ${hm(rec.at)}</i>`:rec.ed?`<i class="ok">✎ 수정 ${hm(rec.ed)}</i>`:`<i class="ok">✓ 제출 ${hm(rec.sub||rec.at)}</i>`;
     return `<button type="button" data-r="${r}" aria-pressed="${S.round===r}"><b>${r}R</b><span>${o.room} · vs ${o.o}팀</span>${st}</button>`}).join('');
-  const o=opp(S.team,S.round),R=ro();
+  const o=opp(S.team,S.round),R=locked();
   $('mRoom').textContent=`${S.round}라운드 · ${o.room} 룸`;
   $('mUs').textContent=S.team+'팀';$('mThem').textContent=o.o+'팀';
   $('mUs').className='tm big t'+S.team;$('mThem').className='tm big t'+o.o;
@@ -437,8 +449,8 @@ function renderTop(){
 }
 function renderPl(){
   if(!S.team)return;
-  const d=S.drafts[S.round],R=ro(),dis=R?' disabled':'';
-  $('players').innerHTML=S.members.map((m,i)=>{const s={...blank(),...d.stats[m.id]},bad=R?'':probs(m,s);
+  const d=S.drafts[S.round],R=locked(),dis=R?' disabled':'';
+  $('players').innerHTML=S.members.map((m,i)=>{const s={...blank(),...d.stats[m.id]},bad=ro()?'':probs(m,s);
     return `<div class="pc${bad?' bad':''}" data-m="${esc(m.id)}"><div class="ph">${!R&&S.members.length>1?`<button type="button" class="grip" aria-label="선수 ${i+1} 순서 옮기기 (끌거나 위아래 화살표)"><svg width="14" height="22" viewBox="0 0 14 22" aria-hidden="true"><g fill="currentColor"><circle cx="4" cy="4" r="2.2"/><circle cx="10" cy="4" r="2.2"/><circle cx="4" cy="11" r="2.2"/><circle cx="10" cy="11" r="2.2"/><circle cx="4" cy="18" r="2.2"/><circle cx="10" cy="18" r="2.2"/></g></svg></button>`:''}<input class="pn" data-i="${i}" value="${esc(m.name)}" placeholder="선수 ${i+1} 이름" maxlength="12" autocomplete="off" aria-label="선수 ${i+1} 이름"${dis}><div class="avg">${avgS(s.h,s.ab)}<small>이번 경기 타율</small></div>${!R&&S.members.length>1&&!used(m.id)?`<button type="button" class="x" data-del="${i}" aria-label="선수 ${i+1} 삭제">×</button>`:''}</div>
     <div class="st">${STATS.map(([k,l])=>`<div class="sp k-${k}"><span>${l}</span><div><button type="button" data-k="${k}" data-d="-1" aria-label="${l} 빼기"${dis}>−</button><output>${num(s[k])}</output><button type="button" data-k="${k}" data-d="1" aria-label="${l} 더하기"${dis}>+</button></div></div>`).join('')}</div>${bad?`<p class="err">${bad}</p>`:''}</div>`}).join('');
   $('addP').hidden=R||S.members.length>=8;
@@ -449,14 +461,15 @@ function updBar(){
   if(!S.team){sb.disabled=kb.disabled=eb.disabled=true;sb.textContent=mg?'수정 저장':'제출';say('팀을 고르면 입력할 수 있어요.');return}
   const rec=D.rec[key(S.team,S.round)],st=stOf(rec),R=ro(),d=S.drafts[S.round],dirty=d.dirty||S.rDirty;
   sb.textContent=mg?`${S.team}팀 ${S.round}R 수정 저장`:'제출';
-  sb.disabled=kb.disabled=busy||!loaded||R;
+  sb.disabled=busy||!loaded||R||(mg&&!rec&&!dirty);
+  kb.disabled=busy||!loaded||R||st==='sub';
   eb.disabled=busy||!loaded||!R||D.cfg.lock;
   if(busy)return;
   if(!loaded)say(netErr||'기록을 불러오는 중…',!!netErr);
-  else if(mg)say(dirty?'저장하지 않은 변경이 있어요.':rec?`${S.round}라운드 ${st==='sub'?'제출됨':'작성 중'} · ${hm(rec.at)}${rec.ed?' · 수정 '+hm(rec.ed):''}`:`${S.round}라운드는 아직 입력 전이에요.`);
+  else if(mg)say(dirty?'저장하지 않은 변경이 있어요.':rec?`${S.round}라운드 ${st==='sub'?'제출됨':'작성 중'} · ${hm(rec.at)}${rec.ed?' · 수정 '+hm(rec.ed):''}`:`${S.round}라운드는 아직 입력 전이에요. 기록을 넣으면 저장할 수 있어요.`);
   else if(R)say(D.cfg.lock?'제출이 마감됐어요. 고칠 게 있으면 운영진에게 말해 주세요.':`${S.round}라운드 제출 완료 · ${hm(rec.sub||rec.at)}. 고치려면 수정을 누르세요.`);
+  else if(st==='sub')say(dirty?'수정 중이에요. 다 고쳤으면 제출을 눌러야 반영돼요.':'수정 중이에요. 고친 뒤 제출을 누르세요. 안 고치면 이전 제출 기록이 그대로 유지돼요.');
   else if(dirty)say('저장하지 않은 변경이 있어요. 저장하거나 제출해 주세요.');
-  else if(st==='sub')say('수정 중이에요. 고친 뒤 다시 제출해 주세요.');
   else if(st==='draft')say(`${S.round}라운드 임시 저장됨 · ${hm(rec.at)}. 다 적었으면 제출해 주세요.`);
   else say(`${S.round}라운드는 아직 입력 전이에요. 다 적으면 제출해 주세요.`);
 }
@@ -472,47 +485,56 @@ function renderIn(){renderTop();renderPl();updBar();renderMg()}
 async function save(kind){
   if(!loaded||busy||!S.team||ro())return;
   const d=S.drafts[S.round],mg=view==='mg',sub=mg||kind==='sub',word=sub?'제출':'저장';
+  if(!sub&&stOf(D.rec[key(S.team,S.round)])==='sub')return;
   const p=S.members.map(m=>probs(m,{...blank(),...d.stats[m.id]})).find(Boolean);
   if(p){renderPl();say(word+' 전에 확인해 주세요: '+p,true);return}
   if(sub&&!mg&&!S.members.some(m=>num(d.stats[m.id]?.ab)>0)){say('제출 전에 선수 기록(타수)을 적어 주세요.',true);return}
-  const t=S.team,r=S.round,now=Date.now(),stats={};
-  for(const m of S.members){const s=d.stats[m.id];if(any(s))stats[m.id]={ab:num(s.ab),h:num(s.h),hr:num(s.hr),so:num(s.so)}}
-  busy=true;updBar();say(word+'하는 중…');wseq++;
+  const t=S.team,r=S.round,mine=new Set(S.members.map(m=>m.id));
+  busy=true;renderIn();say(word+'하는 중…');wseq++;
   try{
-    if(S.rDirty||!D.teams['t'+t]){
-      const doc={team:t,members:S.members.map(m=>({id:m.id,name:m.name.trim()})),at:now};
-      await api.put('teams/t'+t,doc);D.teams['t'+t]=doc;S.rDirty=false;
+    const now=Date.now(),prev=await api.get('rec/'+key(t,r)),stats={};
+    if(ver(prev)!==(d.base||'')){
+      if(prev)D.rec[key(t,r)]=prev;else delete D.rec[key(t,r)];
+      S.drafts[r]=fromRec(prev);S.edit[r]=false;busy=false;wseq++;renderIn();
+      say('다른 기기에서 이 라운드 기록이 바뀌어 최신 기록을 불러왔어요. 확인하고 다시 눌러 주세요.',true);return;
     }
-    const prev=D.rec[key(t,r)],rec={team:t,round:r,runs:d.runs,stats,st:sub?'sub':'draft',at:mg&&prev?prev.at:now};
+    for(const [id,s] of Object.entries(prev?.stats||{}))if(!mine.has(id)&&!S.removed.has(id)&&any(s))stats[id]=s;
+    for(const m of S.members){const s=d.stats[m.id];if(any(s))stats[m.id]={ab:num(s.ab),h:num(s.h),hr:num(s.hr),so:num(s.so)}}
+    if(S.rDirty||!D.teams['t'+t]){
+      const extra=memFromDoc(await api.get('teams/t'+t)).filter(m=>!mine.has(m.id)&&!S.removed.has(m.id));
+      const doc={team:t,members:[...S.members,...extra].map(m=>({id:m.id,name:m.name.trim()})),at:now};
+      await api.put('teams/t'+t,doc);D.teams['t'+t]=doc;S.members=memFromDoc(doc);S.rDirty=false;
+    }
+    const rec={team:t,round:r,runs:d.runs,stats,st:sub?'sub':'draft',at:mg&&prev?prev.at:now};
     if(sub)rec.sub=mg&&prev?.sub?prev.sub:now;
     if(mg&&prev)rec.ed=now;
-    await api.put('rec/'+key(t,r),rec);D.rec[key(t,r)]=rec;d.dirty=false;wseq++;
+    await api.put('rec/'+key(t,r),rec);D.rec[key(t,r)]=rec;d.dirty=false;d.base=ver(rec);wseq++;
     if(sub)S.edit[r]=false;
     busy=false;renderIn();
     say(mg?`${t}팀 ${r}라운드 수정 완료 · ${hm(now)}`:sub?`${r}라운드 제출 완료! · ${hm(now)}`:`${r}라운드 임시 저장 · ${hm(now)}. 다 적으면 제출해 주세요.`);
     if(sub)party($('saveBtn').getBoundingClientRect());
-  }catch(e){busy=false;updBar();say(word+'하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.',true)}
+  }catch(e){busy=false;renderIn();say(word+'하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.',true)}
 }
 
 $('teams').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const n=+b.dataset.t;if(n===S.team)return;
-  if(anyDirty()&&pend!==n){pend=n;say(`저장하지 않은 기록이 있어요. ${n}팀을 한 번 더 누르면 버리고 바꿉니다.`,true);return}
+  if(anyDirty()&&pend!==n){pend=n;say(`저장하지 않은 기록이 있어요. ${n}팀을 한 번 더 누르면 버리고 바꿉니다.`,true);setTimeout(()=>{if(pend===n){pend=0;updBar()}},4000);return}
   pend=0;pickTeam(n)};
-$('rtabs').onclick=e=>{const b=e.target.closest('[data-r]');if(b){S.round=+b.dataset.r;S.auto=false;renderIn()}};
-$('runsBox').onclick=e=>{const b=e.target.closest('[data-d]');if(!b||ro())return;const d=S.drafts[S.round];d.runs=num(d.runs+ +b.dataset.d);d.dirty=true;S.auto=false;renderTop();updBar();
+$('rtabs').onclick=e=>{const b=e.target.closest('[data-r]');if(b){S.round=+b.dataset.r;S.auto=false;armDel=false;renderIn()}};
+$('runsBox').onclick=e=>{const b=e.target.closest('[data-d]');if(!b||locked())return;const d=S.drafts[S.round];d.runs=num(d.runs+ +b.dataset.d);d.dirty=true;S.auto=false;renderTop();updBar();
   const o=$('runs');o.classList.remove('pop');void o.offsetWidth;o.classList.add('pop')};
 $('players').onclick=e=>{
-  if(ro())return;
+  if(locked())return;
   const del=e.target.closest('[data-del]');
-  if(del){S.members.splice(+del.dataset.del,1);S.rDirty=true;renderIn();return}
+  if(del){const [m]=S.members.splice(+del.dataset.del,1);if(m)S.removed.add(m.id);S.rDirty=true;renderIn();return}
   const b=e.target.closest('[data-k]');if(!b)return;
   const id=b.closest('.pc').dataset.m,k=b.dataset.k,dd=b.dataset.d,d=S.drafts[S.round];
   const s=d.stats[id]={...blank(),...d.stats[id]};
   s[k]=num(s[k]+ +dd);d.dirty=true;S.auto=false;renderIn();
   [...$('players').querySelectorAll('.pc')].find(c=>c.dataset.m===id)?.querySelector(`[data-k="${k}"][data-d="${dd}"]`)?.focus();
 };
-$('players').oninput=e=>{const i=e.target.dataset.i;if(i==null||ro())return;S.members[+i].name=e.target.value;S.rDirty=true;updBar()};
+$('players').oninput=e=>{const i=e.target.dataset.i;if(i==null||locked())return;S.members[+i].name=e.target.value;S.rDirty=true;updBar()};
 $('players').addEventListener('change',e=>{if(e.target.classList.contains('pn')){renderTop();renderPl();updBar()}});
-$('addP').onclick=()=>{if(ro())return;S.members.push({id:'m'+Date.now().toString(36),name:''});S.rDirty=true;renderIn();$('players').querySelector('.pc:last-child .pn')?.focus()};
+$('addP').onclick=()=>{if(locked())return;S.members.push({id:'m'+Date.now().toString(36),name:''});S.rDirty=true;renderIn();$('players').querySelector('.pc:last-child .pn')?.focus()};
 $('saveBtn').onclick=()=>save('sub');
 $('keepBtn').onclick=()=>save('draft');
 $('editBtn').onclick=()=>{if(view!=='in'||!S.team||D.cfg.lock||busy||stOf(D.rec[key(S.team,S.round)])!=='sub')return;S.edit[S.round]=true;renderIn()};
@@ -524,7 +546,7 @@ function follow(){
   c.style.setProperty('--dy',dy+'px');
 }
 $('players').addEventListener('pointerdown',e=>{
-  const g=e.target.closest('.grip');if(!g||ro()||busy||drag)return;
+  const g=e.target.closest('.grip');if(!g||locked()||drag)return;
   e.preventDefault();
   const card=g.closest('.pc');
   drag={card,id:e.pointerId,y0:e.clientY+scrollY,cy:e.clientY,raf:0};
@@ -546,7 +568,7 @@ const endDrag=e=>{
 };
 $('players').addEventListener('pointerup',endDrag);$('players').addEventListener('pointercancel',endDrag);
 $('players').addEventListener('keydown',e=>{
-  const g=e.target.closest('.grip');if(!g||ro()||(e.key!=='ArrowUp'&&e.key!=='ArrowDown'))return;
+  const g=e.target.closest('.grip');if(!g||locked()||(e.key!=='ArrowUp'&&e.key!=='ArrowDown'))return;
   e.preventDefault();
   const id=g.closest('.pc').dataset.m,i=S.members.findIndex(m=>m.id===id),j=i+(e.key==='ArrowUp'?-1:1);
   if(j<0||j>=S.members.length)return;
@@ -568,11 +590,11 @@ $('rsBtn').onclick=async()=>{
   try{
     const tree=await api.all()||{},paths=[];
     for(const g of ['teams','rec','given','draw'])for(const k of Object.keys(tree[g]||{}))paths.push(g+'/'+k);
-    const c0=tree.cfg?{draws:tree.cfg.draws,spread:tree.cfg.spread,lock:tree.cfg.lock}:null;
-    if(LOCAL){localStorage.setItem('sb.local.'+ROOT,JSON.stringify(c0?{cfg:c0}:{}))}
-    else{await Promise.all(paths.map(p=>api.put(p,null)));if(c0)await api.put('cfg',c0)}
-    apply(c0?{cfg:c0}:{});
-    if(S.team)pickTeam(S.team);
+    const c0={draws:Number.isFinite(tree.cfg?.draws)?tree.cfg.draws:1,spread:tree.cfg?.spread!==false,lock:tree.cfg?.lock===true,reset:Date.now()};
+    if(LOCAL){localStorage.setItem('sb.local.'+ROOT,JSON.stringify({cfg:c0}))}
+    else{await Promise.all(paths.map(p=>api.put(p,null)));await api.put('cfg',c0)}
+    apply({cfg:c0});
+    if(S.team)loadTeam(S.team);
     $('rsIn').value='';msg.textContent=`초기화했어요 · ${hm(Date.now())} · ${paths.length}건 삭제`;
   }catch(e){msg.textContent='일부를 지우지 못했어요. 다시 시도해 주세요.';$('rsBtn').disabled=false}
   busy=false;wseq++;renderIn();
@@ -657,7 +679,7 @@ function renderAdm(){
   const prize=['오설록 티 세트','차량용 고체 디퓨저','핸드크림'];
   const teamCard=i=>{const t=ts[i],title=`${i+1}등 팀`,pz=prize[i]+' · 4개',cl='a-r'+(i+1);if(!t)return card(title,pz,[],'','',cl);
     const tie=ts.filter(o=>o!==t&&o.tot===t.tot).map(o=>o.n+'팀'),names=All.filter(p=>p.t===t.n).map(p=>esc(p.name)).join(', ');
-    return card(title,pz,[row('team-t'+t.n,t.n+'팀',`${t.w}승 ${t.d}무 ${t.l}패 · 실점 ${t.ra}`,t.tot+'점')],
+    return card(title,pz,[row(`team-r${i+1}-t${t.n}`,t.n+'팀',`${t.w}승 ${t.d}무 ${t.l}패 · 실점 ${t.ra}`,t.tot+'점')],
       tie.length?`${tie.join('·')}과 득점이 같아요(${t.tot}점). 승수 → 실점 적은 순으로 정했으니 필요하면 현장에서 정해 주세요.`:'',names,cl)};
   $('awards').innerHTML=[
     card('최다안타상','비타민 · 3명',H.win.map(p=>pr('hits',p,`${p.t}팀 · 타율 ${avgS(p.h,p.ab)}`,p.h+'안타')),
@@ -665,7 +687,8 @@ function renderAdm(){
     teamCard(2),teamCard(1),teamCard(0)
   ].join('');
 
-  const rk=t=>1+T.filter(x=>x.has&&x.tot>t.tot).length;
+  const rkM=new Map();ts.forEach((t,i)=>{const p=ts[i-1];rkM.set(t.n,p&&p.tot===t.tot&&p.w===t.w&&p.ra===t.ra?rkM.get(p.n):i+1)});
+  const rk=t=>rkM.get(t.n);
   const tAll=[...ts,...T.filter(t=>!t.has)];
   $('tRank').innerHTML=`<thead><tr><th>순위</th><th>팀</th><th class="r">1R</th><th class="r">2R</th><th class="r">3R</th><th class="r">득점</th><th class="r">실점</th><th>승·무·패</th></tr></thead><tbody>${tAll.map(t=>`<tr><td>${t.has?rk(t):'—'}</td><td><b class="tm t${t.n}">${t.n}팀</b></td>${t.rs.map(v=>`<td class="r${v==null?' dim':''}">${v??'—'}</td>`).join('')}<td class="r k">${t.tot}</td><td class="r">${t.ra}</td><td>${t.w}·${t.d}·${t.l}</td></tr>`).join('')}</tbody>`;
 
@@ -686,32 +709,37 @@ async function drawOne(){
   const key='d'+Date.now().toString(36)+rnd(1296).toString(36),v={t:win.t,id:win.id,name:win.name,at:Date.now()};
   D.draw[key]=v;wseq++;renderAdm();
   const hit=$('lotName');if(hit){hit.classList.add('hit');party(hit.getBoundingClientRect())}
-  try{await api.put('draw/'+key,v)}catch(e){delete D.draw[key];renderAdm()}
+  try{await api.put('draw/'+key,v)}catch(e){delete D.draw[key];renderAdm();toast('추첨 결과를 저장하지 못했어요. 인터넷을 확인하고 다시 뽑아 주세요.')}
   wseq++;
 }
 async function undraw(key){
   const v=D.draw[key];if(!v||!loaded)return;
   const gk='draw-'+key,g=D.given[gk];
   delete D.draw[key];delete D.given[gk];wseq++;renderAdm();
-  try{await api.put('draw/'+key,null);if(g)await api.put('given/'+gk,null)}catch(e){D.draw[key]=v;if(g)D.given[gk]=g;renderAdm()}
+  try{await api.put('draw/'+key,null);if(g)await api.put('given/'+gk,null)}catch(e){D.draw[key]=v;if(g)D.given[gk]=g;renderAdm();toast('되돌리지 못했어요. 다시 눌러 주세요.')}
   wseq++;
 }
 const onPrize=async e=>{
   if(e.target.closest('[data-draw]')){drawOne();return}
   const lt=e.target.closest('[data-ltab]');if(lt){lotTab=lt.dataset.ltab;renderAdm();return}
   const ud=e.target.closest('[data-undraw]');if(ud){undraw(ud.dataset.undraw);return}
-  const ic=e.target.closest('[data-inc]');if(ic){D.cfg.inc={...(D.cfg.inc||{}),[ic.dataset.inc]:true};saveCfg();return}
-  const un=e.target.closest('[data-uninc]');if(un){const n={...(D.cfg.inc||{})};delete n[un.dataset.uninc];D.cfg.inc=n;saveCfg();return}
-  const b=e.target.closest('[data-g]');if(!b||!loaded||b.disabled)return;const k=b.dataset.g,was=D.given[k];
-  b.disabled=true;wseq++;if(!was)party(b.getBoundingClientRect());
+  const ic=e.target.closest('[data-inc]');if(ic){if(!loaded)return;const k=ic.dataset.inc;D.cfg.inc={...(D.cfg.inc||{}),[k]:true};setCfg('inc/'+k,true);return}
+  const un=e.target.closest('[data-uninc]');if(un){if(!loaded)return;const k=un.dataset.uninc,n={...(D.cfg.inc||{})};delete n[k];D.cfg.inc=n;setCfg('inc/'+k,null);return}
+  const b=e.target.closest('[data-g]');if(!b||!loaded||b.disabled||pendG.has(b.dataset.g))return;const k=b.dataset.g,was=D.given[k];
+  pendG.add(k);wseq++;if(!was)party(b.getBoundingClientRect());
   try{if(was){delete D.given[k];renderAdm();await api.put('given/'+k,null)}else{D.given[k]={k,at:Date.now()};renderAdm();await api.put('given/'+k,D.given[k])}}
-  catch(err){if(was)D.given[k]=was;else delete D.given[k];renderAdm()}
-  wseq++};
+  catch(err){if(was)D.given[k]=was;else delete D.given[k];renderAdm();toast('전달 표시를 저장하지 못했어요. 다시 눌러 주세요.')}
+  pendG.delete(k);wseq++};
+const pendG=new Set();
 $('events').onclick=onPrize;$('awards').onclick=onPrize;
-async function saveCfg(){renderSet();renderIn();renderAdm();wseq++;try{await api.put('cfg',{draws:D.cfg.draws,spread:!!D.cfg.spread,lock:!!D.cfg.lock,inc:D.cfg.inc||{}})}catch(e){}wseq++}
-$('setBox').onclick=e=>{const b=e.target.closest('[data-dr]');if(!b)return;D.cfg.draws=Math.max(0,Math.min(10,D.cfg.draws+ +b.dataset.dr));saveCfg()};
-$('spread').onchange=e=>{D.cfg.spread=e.target.checked;saveCfg()};
-$('lockC').onchange=e=>{D.cfg.lock=e.target.checked;saveCfg()};
+async function setCfg(path,val){
+  renderSet();renderIn();renderAdm();wseq++;
+  try{await api.put('cfg/'+path,val)}catch(e){toast('설정을 저장하지 못했어요. 다시 시도해 주세요.');wseq++;load();return}
+  wseq++;
+}
+$('setBox').onclick=e=>{const b=e.target.closest('[data-dr]');if(!b||!loaded)return;D.cfg.draws=Math.max(0,Math.min(10,D.cfg.draws+ +b.dataset.dr));setCfg('draws',D.cfg.draws)};
+$('spread').onchange=e=>{if(!loaded){e.target.checked=!!D.cfg.spread;return}D.cfg.spread=e.target.checked;setCfg('spread',D.cfg.spread)};
+$('lockC').onchange=e=>{if(!loaded){e.target.checked=!!D.cfg.lock;return}D.cfg.lock=e.target.checked;setCfg('lock',D.cfg.lock)};
 $('pinF').onsubmit=e=>{e.preventDefault();const p=$('pin'),h=fnv(p.value);
   if(h===PIN_MG){okMg=okRec=true;ss.set('mg','1')}
   else if(h===PIN_REC&&view==='ad'){okRec=true;ss.set('rec','1')}
@@ -750,10 +778,16 @@ function apply(tree){
   D.rec={};for(const v of Object.values(tree.rec||{}))if(v&&v.team&&v.round)D.rec[key(v.team,v.round)]=v;
   D.given={};for(const v of Object.values(tree.given||{}))if(v&&v.k)D.given[v.k]=v;
   D.draw={};for(const [k,v] of Object.entries(tree.draw||{}))if(v&&v.name)D.draw[k]=v;
-  const c=tree.cfg;D.cfg={draws:Number.isFinite(c?.draws)?c.draws:1,spread:c?.spread!==false,lock:c?.lock===true,inc:c&&c.inc&&typeof c.inc==='object'?c.inc:{}};
+  const c=tree.cfg;D.cfg={draws:Number.isFinite(c?.draws)?c.draws:1,spread:c?.spread!==false,lock:c?.lock===true,inc:c&&c.inc&&typeof c.inc==='object'?c.inc:{},reset:c?.reset||0};
+  const wasReset=seenReset!==null&&D.cfg.reset!==seenReset;seenReset=D.cfg.reset;
   if(!S.team)return;
+  if(wasReset){loadTeam(S.team);toast('운영진이 기록을 초기화했어요. 처음부터 입력해 주세요.');return}
   const t=D.teams['t'+S.team];
-  if(!S.rDirty&&hasMem(t))S.members=memFromDoc(t);
+  if(hasMem(t)){
+    const srv=memFromDoc(t);
+    if(!S.rDirty)S.members=srv;
+    else{const ids=new Set(S.members.map(m=>m.id));srv.forEach(m=>{if(!ids.has(m.id)&&!S.removed.has(m.id))S.members.push(m)})}
+  }else if(!S.rDirty)S.members=defMembers(S.team);
   for(let r=1;r<=3;r++)if(!S.drafts[r]?.dirty)S.drafts[r]=fromRec(D.rec[key(S.team,r)]);
   if(S.auto&&!anyDirty())S.round=nextRound(S.team);
 }
