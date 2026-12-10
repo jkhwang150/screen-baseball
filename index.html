@@ -150,6 +150,17 @@ h3{display:table;margin:42px 0 14px;padding:0 6px;font:400 28px/1.2 "Jua",sans-s
 .warn{margin:10px 0 0;padding:8px 12px;border:2px dashed var(--ink);border-radius:12px;background:#fff1c2;font-size:14px}
 .nx{margin:8px 0 0;color:var(--mute);font-size:13px}
 .lot{grid-column:1/-1;padding:18px 22px;background:var(--sun);box-shadow:6px 6px 0 var(--ink)}
+.luck{display:flex;flex-wrap:wrap;align-items:center;gap:20px;padding:20px 22px;border:var(--bd);border-radius:22px;background:var(--sky);box-shadow:6px 6px 0 var(--ink)}
+.digit{display:grid;place-items:center;width:clamp(130px,30vw,180px);aspect-ratio:3/4;border:var(--bd);border-radius:22px;background:#fff;color:var(--coral);font:700 clamp(96px,22vw,140px)/1 "Fredoka",sans-serif;text-shadow:4px 4px 0 var(--ink);box-shadow:var(--sh)}
+.digit.q{color:#c9c6de;text-shadow:none}
+.lkside{flex:1 1 220px;display:grid;justify-items:start;gap:12px}
+.lkside .bs{min-height:56px;padding:0 28px;font-size:22px}
+.lkopt{display:flex;align-items:center;gap:8px;min-height:44px;font:400 17px "Jua",sans-serif;cursor:pointer}
+.lkopt input{width:22px;height:22px;accent-color:var(--coral)}
+.lkhist{display:flex;flex-wrap:wrap;gap:6px}
+.lkhist span{display:grid;place-items:center;width:36px;height:36px;border:2px solid var(--ink);border-radius:50%;background:#fff;font:700 18px "Fredoka",sans-serif}
+.lkhist span:last-child{background:var(--sun)}
+.lkhist em{color:var(--ink);font-style:normal;font-size:14px}
 .lot h4{--ac:#fff;font-size:28px}
 .lot header span,.lot .nx{color:var(--ink)}
 .slot{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:16px 0;border-bottom:2px dashed var(--ink)}
@@ -207,7 +218,7 @@ td .tm{padding:0 9px;font-size:14px}
 @media(prefers-reduced-motion:no-preference){
   .mascot{animation:bob 1.8s ease-in-out infinite}
   .runs output.pop{animation:pop .25s ease-out}
-  .roll.hit{animation:pop .5s cubic-bezier(.3,1.7,.5,1)}
+  .roll.hit,.digit.hit{animation:pop .5s cubic-bezier(.3,1.7,.5,1)}
   .shake{animation:shake .35s}
   @keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-9px) rotate(5deg)}}
   @keyframes pop{from{transform:scale(1.25)}}
@@ -299,6 +310,17 @@ td .tm{padding:0 9px;font-size:14px}
     <h3>이벤트상</h3>
     <p class="note sub">이벤트상으로 분위기를 띄우고 성적상으로 마무리하세요. 관리자 탭 설정을 켜 두면 삼진왕과 행운 추첨은 아직 상이 없는 사람에게 돌아갑니다.</p>
     <div class="aw" id="events"></div>
+    <h3>행운의 숫자 뽑기</h3>
+    <p class="note sub">0부터 9까지 숫자 하나를 뽑습니다. 즉석 이벤트에 쓰세요.</p>
+    <div class="luck">
+      <div class="digit q" id="lkNum" aria-live="polite">?</div>
+      <div class="lkside">
+        <button type="button" class="bs draw" id="lkBtn">숫자 뽑기</button>
+        <label class="lkopt"><input type="checkbox" id="lkNoRep">이미 나온 숫자 빼기</label>
+        <div class="lkhist" id="lkHist"></div>
+        <button type="button" class="ghost" id="lkClr" hidden>기록 지우기</button>
+      </div>
+    </div>
     <h3>성적상</h3>
     <p class="note sub">최다안타 → 3등 → 2등 → 1등 순서로 시상합니다.</p>
     <div class="aw" id="awards"></div>
@@ -315,7 +337,7 @@ const DB_URL='';
 const ROOT='sb2026';
 {
 const SCHED=[[['메이저',1,2],['마이너 A',3,4],['마이너 B',5,6]],[['메이저',3,5],['마이너 A',6,1],['마이너 B',4,2]],[['메이저',4,6],['마이너 A',2,5],['마이너 B',1,3]]];
-const PIN_REC=1707688931,PIN_MG=4159456280;
+const PIN_REC=576755117,PIN_MG=2622927441;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store=t=>({get(k){try{return window[t].getItem('sb.'+k)}catch(e){return null}},set(k,v){try{window[t].setItem('sb.'+k,v)}catch(e){}},del(k){try{window[t].removeItem('sb.'+k)}catch(e){}}});
@@ -720,6 +742,28 @@ async function load(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 const saved=+ls.get('team');
 if(saved>=1&&saved<=6)pickTeam(saved);
+let lkHist=[],lkBusy=false;
+try{lkHist=JSON.parse(ss.get('luck')||'[]').filter(n=>Number.isInteger(n)&&n>=0&&n<=9)}catch(e){lkHist=[]}
+function renderLuck(){
+  $('lkHist').innerHTML=lkHist.length?lkHist.map(n=>`<span>${n}</span>`).join(''):'<em>아직 뽑은 숫자가 없어요</em>';
+  $('lkClr').hidden=!lkHist.length;
+  const left=10-new Set(lkHist).size;
+  $('lkBtn').disabled=lkBusy||($('lkNoRep').checked&&left<=0);
+  $('lkBtn').textContent=$('lkNoRep').checked&&left<=0?'숫자를 다 뽑았어요':'숫자 뽑기';
+}
+$('lkBtn').onclick=async()=>{
+  if(lkBusy)return;
+  const cand=[0,1,2,3,4,5,6,7,8,9].filter(n=>!$('lkNoRep').checked||!lkHist.includes(n));if(!cand.length)return;
+  const n=cand[rnd(cand.length)],el=$('lkNum');
+  lkBusy=true;renderLuck();el.classList.remove('q','hit');
+  if(!calm()){let d=40,k=rnd(10);while(d<270){el.textContent=k++%10;await wait(d);d*=1.13}}
+  el.textContent=n;void el.offsetWidth;el.classList.add('hit');party(el.getBoundingClientRect());
+  lkHist.push(n);lkHist=lkHist.slice(-30);ss.set('luck',JSON.stringify(lkHist));
+  lkBusy=false;renderLuck();
+};
+$('lkNoRep').onchange=renderLuck;
+$('lkClr').onclick=()=>{lkHist=[];ss.del('luck');const el=$('lkNum');el.textContent='?';el.classList.add('q');el.classList.remove('hit');renderLuck()};
+renderLuck();
 renderRoster();route();conn();load();
 }
 </script>
